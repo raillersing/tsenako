@@ -1,0 +1,144 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/providers.dart';
+import '../../../app/theme_controller.dart';
+import '../../../core/app_strings.dart';
+import '../../backup/presentation/backup_screen.dart';
+import '../../cash/presentation/cash_journal_screen.dart';
+import '../../cash/presentation/cash_session_screen.dart';
+import '../../inventory/presentation/inventory_screen.dart';
+import '../../receiving/presentation/receiving_screen.dart';
+import '../../reports/presentation/profit_report_screen.dart';
+
+class MoreScreen extends ConsumerWidget {
+  const MoreScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeState = ref.watch(themePreferenceControllerProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Plus')),
+      body: ListView(
+        children: [
+          const _SectionHeader('Apparence'),
+          ListTile(
+            leading: const Icon(Icons.brightness_6_outlined),
+            title: const Text('Thème'),
+            subtitle: Text(_label(themeState.mode)),
+            trailing: DropdownButtonHideUnderline(
+              child: DropdownButton<AppThemeMode>(
+                value: themeState.mode,
+                onChanged: (mode) {
+                  if (mode != null) {
+                    ref
+                        .read(themePreferenceControllerProvider.notifier)
+                        .setMode(mode);
+                  }
+                },
+                items: const [
+                  DropdownMenuItem(
+                    value: AppThemeMode.system,
+                    child: Text('Système'),
+                  ),
+                  DropdownMenuItem(
+                    value: AppThemeMode.light,
+                    child: Text('Clair'),
+                  ),
+                  DropdownMenuItem(
+                    value: AppThemeMode.dark,
+                    child: Text('Sombre'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const _SectionHeader('Stock'),
+          ListTile(
+            leading: const Icon(Icons.inventory_2_outlined),
+            title: const Text('Réception de stock'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/receiving', const ReceivingScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.fact_check_outlined),
+            title: const Text('Inventaire'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/inventory', const InventoryScreen()),
+          ),
+          const _SectionHeader('Reporting'),
+          ListTile(
+            leading: const Icon(Icons.insert_chart_outlined),
+            title: const Text(AppStrings.profitReportTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/report', const ProfitReportScreen()),
+          ),
+          const _SectionHeader('Sauvegarde'),
+          ListTile(
+            leading: const Icon(Icons.save_alt),
+            title: const Text(AppStrings.backupTitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/backup', const BackupScreen()),
+          ),
+          const _SectionHeader('Caisse'),
+          ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+            title: const Text('Journal de caisse'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/cash/journal', const CashJournalScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.point_of_sale_outlined),
+            title: const Text('Sessions de caisse'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/cash/sessions', const CashSessionScreen()),
+          ),
+          const _SectionHeader('À propos'),
+          const ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text('Tsenako'),
+            subtitle: Text('Gestion de mini-marché, version 1.0.0'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _push(BuildContext context, String location, Widget fallback) {
+    try {
+      GoRouter.of(context).push(location);
+    } catch (_) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => fallback));
+    }
+  }
+
+  String _label(AppThemeMode mode) {
+    return switch (mode) {
+      AppThemeMode.system => 'Suivre le réglage du téléphone',
+      AppThemeMode.light => 'Toujours clair',
+      AppThemeMode.dark => 'Toujours sombre',
+    };
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+          color: Theme.of(context).colorScheme.primary,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}

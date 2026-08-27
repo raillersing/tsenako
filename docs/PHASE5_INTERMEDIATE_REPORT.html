@@ -1,0 +1,410 @@
+<title>Tsenako Phase 5</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #FDFCFA;
+    --surface: #FFFFFF;
+    --text: #1A1A1A;
+    --text-secondary: #5A5A5A;
+    --accent: #2E7D5A;
+    --accent-subtle: #E8F5EE;
+    --warning: #C77D1B;
+    --warning-subtle: #FDF3E3;
+    --border: #E8E5E0;
+    --shadow: 0 2px 8px rgba(26,26,26,0.06);
+    --radius: 10px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121212;
+      --surface: #1E1E1E;
+      --text: #F4F4F0;
+      --text-secondary: #A0A0A0;
+      --accent: #4DB391;
+      --accent-subtle: #163327;
+      --warning: #E8A54B;
+      --warning-subtle: #3D2A0D;
+      --border: #333333;
+      --shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #121212;
+    --surface: #1E1E1E;
+    --text: #F4F4F0;
+    --text-secondary: #A0A0A0;
+    --accent: #4DB391;
+    --accent-subtle: #163327;
+    --warning: #E8A54B;
+    --warning-subtle: #3D2A0D;
+    --border: #333333;
+    --shadow: 0 2px 8px rgba(0,0,0,0.25);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  h1, h2, h3 {
+    font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+    font-weight: 700;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  header { margin-bottom: 44px; }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  h1 {
+    font-size: 42px;
+    line-height: 1.12;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    font-size: 18px;
+    color: var(--text-secondary);
+    max-width: 600px;
+    margin: 0;
+  }
+
+  .status-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    background: var(--accent-subtle);
+    color: var(--accent);
+    border: 1px solid var(--border);
+  }
+
+  .pill.warning {
+    background: var(--warning-subtle);
+    color: var(--warning);
+  }
+
+  .section { margin-top: 48px; }
+
+  h2 {
+    font-size: 26px;
+    margin-bottom: 18px;
+  }
+
+  h3 {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+
+  .lead {
+    font-size: 17px;
+    color: var(--text-secondary);
+    margin: 0 0 24px 0;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-icon {
+    font-size: 24px;
+    margin-bottom: 12px;
+    line-height: 1;
+  }
+
+  .card h3 {
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+
+  .card p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px 16px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .metric-value {
+    font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    font-size: 36px;
+    font-weight: 500;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .metric-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+
+  table {
+    width: 100%;
+    min-width: 520px;
+    border-collapse: collapse;
+    font-size: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  th, td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    font-weight: 600;
+    background: var(--bg);
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  td { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: 'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    font-size: 12px;
+    background: var(--bg);
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .note {
+    background: var(--warning-subtle);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--warning);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    color: var(--text);
+  }
+
+  .note-title {
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--warning);
+  }
+
+  .note p { margin: 0; }
+
+  .next-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .next-list li {
+    position: relative;
+    padding-left: 24px;
+    margin-bottom: 12px;
+    color: var(--text-secondary);
+  }
+
+  .next-list li::before {
+    content: "→";
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  footer {
+    margin-top: 60px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+
+<div class="container">
+  <header>
+    <div class="eyebrow">Rapport intermédiaire · 2026-08-26</div>
+    <h1>Tsenako — Phase&nbsp;5</h1>
+    <p class="subtitle">Alertes de stock et de péremption, reporting de marge brute, sauvegarde locale et export CSV.</p>
+    <div class="status-bar">
+      <span class="pill">✓ 170 tests passent</span>
+      <span class="pill">✓ Analyse statique clean</span>
+      <span class="pill">✓ APK debug généré</span>
+      <span class="pill warning">⚠ Warning KGP à surveiller</span>
+    </div>
+  </header>
+
+  <section class="section">
+    <h2>Résumé exécutif</h2>
+    <p class="lead">La Phase 5 est terminée et validée. Les trois fonctionnalités ont été intégrées dans l'application avec leurs tests, leurs providers et leurs écrans. La gate de validation complète (format, analyse, tests, build APK) passe sans erreur. Il reste un avertissement Gradle lié à deux plugins utilisant encore le Kotlin Gradle Plugin, sans impact immédiat mais à traiter avant la prochaine montée de version Flutter.</p>
+  </section>
+
+  <section class="section">
+    <h2>Livrables</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">🔔</div>
+        <h3>Alertes</h3>
+        <p>Péremption à J, J+3, J+7, J+14, J+30. Stocks en rupture, critique ou faible. Accusé de réception pour masquer les alertes traitées.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h3>Reporting</h3>
+        <p>Rapport de marge brute par période : revenus, coût des marchandises vendues, marge et taux de marge. Basé sur l'allocation FEFO des lots.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💾</div>
+        <h3>Sauvegarde & Export</h3>
+        <p>Copie locale de la base SQLite avec horodatage et export CSV des ventes. Sélection du dossier via <code>file_picker</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Métriques qualité</h2>
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-value">170</div>
+        <div class="metric-label">Tests passants</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">0</div>
+        <div class="metric-label">Issues analyzer</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">1</div>
+        <div class="metric-label">APK généré</div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">15</div>
+        <div class="metric-label">Fichiers livrés</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Décisions & résolutions</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Sujet</th><th>Choix retenu</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Combinaison de filtres SQL Drift</td>
+            <td>Post-filtrage en Dart pour archive/magasin, faute d'opérateur <code>&amp;</code> booléen.</td>
+          </tr>
+          <tr>
+            <td>Nom de la classe générée Drift</td>
+            <td>Utilisation de <code>StockBatche</code> au lieu de <code>StockBatch</code>.</td>
+          </tr>
+          <tr>
+            <td>Mutation provider dans <code>initState</code></td>
+            <td>Encapsulation dans <code>Future(() => ...)</code>.</td>
+          </tr>
+          <tr>
+            <td>Erreur de sauvegarde source introuvable</td>
+            <td>Séparation des exceptions : résolution de chemin → <code>databaseNotFound</code>, copie → <code>databaseError</code>.</td>
+          </tr>
+          <tr>
+            <td>Sélection de répertoire</td>
+            <td><code>file_picker: ^10.1.2</code> pour un picker natif.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="note">
+      <div class="note-title">Point de vigilance</div>
+      <p>Les plugins <code>file_picker</code> et <code>mobile_scanner</code> appliquent encore Kotlin Gradle Plugin. Le build debug passe, mais les futures versions de Flutter bloqueront ce type de plugin. Prévoir une montée de version avant la prochaine MàJ Flutter majeure.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2>Prochaines étapes suggérées</h2>
+    <ul class="next-list">
+      <li>Notifications locales planifiées pour les alertes de péremption.</li>
+      <li>Tableau de bord d'accueil avec indicateurs clés.</li>
+      <li>Import / restauration depuis une sauvegarde SQLite.</li>
+      <li>Montée de version de <code>file_picker</code> et <code>mobile_scanner</code> pour lever le warning KGP.</li>
+    </ul>
+  </section>
+
+  <footer>
+    Document généré le 26 août 2026 · Projet Tsenako · Validation gate complète passée
+  </footer>
+</div>
