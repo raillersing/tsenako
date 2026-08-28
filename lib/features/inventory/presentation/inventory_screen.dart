@@ -24,15 +24,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(inventoryControllerProvider);
-
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.inventoryTitle)),
+      backgroundColor: const Color(0xFFFCFCF9),
+      appBar: AppBar(backgroundColor: Colors.white, surfaceTintColor: Colors.white, title: const Text('Inventaire', style: TextStyle(fontFamily: 'Fraunces', fontWeight: FontWeight.w900)), centerTitle: false),
       body: _body(context, state),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _createCount(context),
-        icon: const Icon(Icons.add),
-        label: const Text(AppStrings.inventoryNewCount),
-      ),
+      floatingActionButton: FloatingActionButton.extended(backgroundColor: const Color(0xFF0A0F1E), foregroundColor: Colors.white, onPressed: () => _createCount(context), icon: const Icon(Icons.add), label: const Text('Nouveau comptage')),
     );
   }
 
@@ -142,23 +138,14 @@ class _CountTile extends StatelessWidget {
         '${count.countDate.month.toString().padLeft(2, '0')}/'
         '${count.countDate.year}';
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFEAE8E0))),
       child: ListTile(
-        leading: Icon(
-          isFinalized ? Icons.check_circle : Icons.edit,
-          color: isFinalized
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.tertiary,
-        ),
-        title: Text('Comptage du $date'),
-        subtitle: Text('${count.lines.length} produit(s)'),
-        trailing: Chip(
-          label: Text(isFinalized ? 'Finalisé' : 'Brouillon'),
-          backgroundColor: isFinalized
-              ? Theme.of(context).colorScheme.primaryContainer
-              : Theme.of(context).colorScheme.tertiaryContainer,
-        ),
+        leading: Container(width: 36, height: 36, decoration: BoxDecoration(color: isFinalized ? const Color(0xFFEAF7EF) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(10)), child: Icon(isFinalized ? Icons.check_circle : Icons.edit, color: isFinalized ? const Color(0xFF0B6B4D) : const Color(0xFF9A5A0A), size: 18)),
+        title: Text('Comptage du $date', style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text('${count.lines.length} produit(s)', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+        trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: isFinalized ? const Color(0xFFEAF7EF) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)), child: Text(isFinalized ? 'Finalisé' : 'Brouillon', style: TextStyle(fontSize: 11, color: isFinalized ? const Color(0xFF0B6B4D) : const Color(0xFF9A5A0A), fontWeight: FontWeight.w700))),
         onTap: onTap,
       ),
     );

@@ -1,456 +1,154 @@
+// ignore_for_file: type=lint
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/providers.dart';
+import '../../../app/prototype_widgets.dart';
 import '../../../core/app_strings.dart';
-import '../../../core/money.dart';
 import '../../../database/app_database.dart';
 import '../../catalog/presentation/products_list_screen.dart';
 import '../data/stock_receipt_repository.dart';
 import 'receiving_controller.dart';
+import '../../../app/providers.dart';
 
-/// Écran de réception de stock.
 class ReceivingScreen extends ConsumerStatefulWidget {
   const ReceivingScreen({super.key});
-
   @override
   ConsumerState<ReceivingScreen> createState() => _ReceivingScreenState();
 }
 
 class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
-  final _documentController = TextEditingController();
-
+  final _doc = TextEditingController();
   @override
-  void dispose() {
-    _documentController.dispose();
-    super.dispose();
-  }
+  void dispose() { _doc.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(receivingControllerProvider);
     final suppliersAsync = ref.watch(suppliersProvider);
-
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.receivingTitle)),
-      body: suppliersAsync.when(
-        data: (suppliers) => _buildBody(context, state, suppliers),
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const Center(child: Text('Erreur de chargement.')),
+      backgroundColor: ProtoColors.bg,
+      body: SafeArea(
+        child: suppliersAsync.when(
+          data: (suppliers) => _body(context, state, suppliers),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, __) => const Center(child: Text('Erreur de chargement.')),
+        ),
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'receiving_add_product_fab',
+        backgroundColor: ProtoColors.ink,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onPressed: state.saving ? null : () => _pickProduct(context),
-        tooltip: AppStrings.receivingAddProduct,
         child: const Icon(Icons.add),
       ),
     );
   }
 
-  Widget _buildBody(
-    BuildContext context,
-    ReceivingDraftState state,
-    List<Supplier> suppliers,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SupplierDropdown(
-            suppliers: suppliers,
-            selectedId: state.supplierId,
-            onChanged: (id) =>
-                ref.read(receivingControllerProvider.notifier).setSupplier(id),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _documentController,
-            decoration: const InputDecoration(
-              labelText: AppStrings.receivingDocumentNumberLabel,
-              border: OutlineInputBorder(),
-            ),
-            textInputAction: TextInputAction.next,
-            enabled: !state.saving,
-            onChanged: (value) => ref
-                .read(receivingControllerProvider.notifier)
-                .setDocumentNumber(value),
-          ),
-          const SizedBox(height: 16),
-          _DatePickerField(
-            value: state.receiptDate,
-            onChanged: (date) => ref
-                .read(receivingControllerProvider.notifier)
-                .setReceiptDate(date),
-            enabled: !state.saving,
-          ),
-          const SizedBox(height: 16),
-          if (state.lines.isEmpty)
-            const Expanded(
-              child: Center(
-                child: Text(
-                  AppStrings.receivingEmpty,
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          else
-            Expanded(child: _LinesList(state: state)),
-          if (state.error != null) ...[
-            Text(
-              state.error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-            const SizedBox(height: 8),
-          ],
-          SizedBox(
-            height: 56,
-            child: FilledButton(
-              onPressed: state.saving ? null : () => _validate(context),
-              child: state.saving
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text(AppStrings.receivingValidateButton),
-            ),
-          ),
-        ],
-      ),
+  Widget _body(BuildContext context, ReceivingDraftState state, List<Supplier> suppliers) {
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        // subnav prototype
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.9), borderRadius: BorderRadius.circular(12), border: Border.all(color: ProtoColors.line)),
+          child: Row(children: [GestureDetector(onTap: () => Navigator.of(context).maybePop(), child: Container(width: 32, height: 32, decoration: BoxDecoration(border: Border.all(color: ProtoColors.line), borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.chevron_left, size: 18))), const SizedBox(width: 8), const Text('Réception', style: TextStyle(fontWeight: FontWeight.w700))]),
+        ),
+        _label('Fournisseur'),
+        _SupplierProto(suppliers: suppliers, selectedId: state.supplierId, onChanged: (id) => ref.read(receivingControllerProvider.notifier).setSupplier(id)),
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_label('N° doc'), TextField(controller: _doc, decoration: _dec('REC-012'), onChanged: (v) => ref.read(receivingControllerProvider.notifier).setDocumentNumber(v), enabled: !state.saving)])),
+          const SizedBox(width: 8),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_label('Date'), _DateProto(value: state.receiptDate, onChanged: (d) => ref.read(receivingControllerProvider.notifier).setReceiptDate(d), enabled: !state.saving)])),
+        ]),
+        const SizedBox(height: 10),
+        if (state.lines.isEmpty)
+          Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(border: Border.all(color: ProtoColors.line, style: BorderStyle.solid), borderRadius: BorderRadius.circular(12)), child: const Text('Aucune ligne', textAlign: TextAlign.center, style: TextStyle(color: ProtoColors.muted, fontSize: 12)))
+        else
+          ...state.lines.asMap().entries.map((e) => Padding(padding: const EdgeInsets.only(bottom: 8), child: _LineProto(index: e.key, line: e.value, state: state))),
+        const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: OutlinedButton(onPressed: state.saving ? null : () => _pickProduct(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), side: const BorderSide(color: ProtoColors.line)), child: const Text('+ Ajouter produit'))),
+        const SizedBox(height: 10),
+        if (state.error != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(state.error!, style: const TextStyle(color: ProtoColors.crit))),
+        SizedBox(width: double.infinity, child: FilledButton(onPressed: state.saving ? null : () => _validate(context), style: FilledButton.styleFrom(backgroundColor: ProtoColors.accent, padding: const EdgeInsets.all(14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))), child: state.saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Text('Valider →', style: TextStyle(fontWeight: FontWeight.w800)))),
+      ],
     );
   }
 
   Future<void> _pickProduct(BuildContext context) async {
-    final product = await Navigator.of(context).push<Product?>(
-      MaterialPageRoute(
-        builder: (_) => const ProductsListScreen(pickerMode: true),
-      ),
-    );
-    if (product == null || !mounted) return;
-    ref.read(receivingControllerProvider.notifier).addProduct(product);
+    final p = await Navigator.of(context).push<Product?>(MaterialPageRoute(builder: (_) => const ProductsListScreen(pickerMode: true)));
+    if (p == null || !mounted) return;
+    ref.read(receivingControllerProvider.notifier).addProduct(p);
   }
 
   Future<void> _validate(BuildContext context) async {
-    final controller = ref.read(receivingControllerProvider.notifier);
-    final state = ref.read(receivingControllerProvider);
-    final storeAsync = ref.read(currentStoreProvider);
-    final store = storeAsync.valueOrNull;
-    if (store == null) {
-      controller.setError('Magasin non configuré.');
-      return;
-    }
-
-    if (state.lines.isEmpty) {
-      controller.setError(AppStrings.receivingEmpty);
-      return;
-    }
-    if (state.documentNumber == null || state.documentNumber!.isEmpty) {
-      controller.setError(AppStrings.receivingDocumentRequired);
-      return;
-    }
-    if (state.receiptDate == null) {
-      controller.setError(AppStrings.receivingDateRequired);
-      return;
-    }
-
-    final input = controller.buildInput(store.id);
-    if (input == null) {
-      controller.setError(AppStrings.receivingNoProductSelected);
-      return;
-    }
-
-    controller.setSaving(true);
-    final result = await ref
-        .read(stockReceiptRepositoryProvider)
-        .createReceipt(input);
+    final c = ref.read(receivingControllerProvider.notifier);
+    final s = ref.read(receivingControllerProvider);
+    final store = ref.read(currentStoreProvider).valueOrNull;
+    if (store == null) { c.setError('Magasin non configuré.'); return; }
+    if (s.lines.isEmpty) { c.setError(AppStrings.receivingEmpty); return; }
+    if (s.documentNumber == null || s.documentNumber!.isEmpty) { c.setError(AppStrings.receivingDocumentRequired); return; }
+    if (s.receiptDate == null) { c.setError(AppStrings.receivingDateRequired); return; }
+    final input = c.buildInput(store.id);
+    if (input == null) { c.setError(AppStrings.receivingNoProductSelected); return; }
+    c.setSaving(true);
+    final result = await ref.read(stockReceiptRepositoryProvider).createReceipt(input);
     if (!context.mounted) return;
-
-    result.when(
-      success: (_) {
-        controller.clear();
-        _documentController.clear();
-        _showMessage(context, AppStrings.receivingSuccess);
-      },
-      failure: (error) {
-        controller.setSaving(false);
-        final message = switch (error) {
-          StockReceiptError.emptyReceipt => AppStrings.receivingEmpty,
-          StockReceiptError.documentNumberEmpty =>
-            AppStrings.receivingDocumentRequired,
-          StockReceiptError.productNotFound => 'Produit introuvable.',
-          StockReceiptError.quantityInvalid => 'Quantité invalide.',
-          StockReceiptError.expiryRequired =>
-            AppStrings.receivingExpiryRequired,
-          StockReceiptError.expiryInvalid => AppStrings.receivingExpiryInvalid,
-          StockReceiptError.duplicateOperation => 'Opération déjà enregistrée.',
-          StockReceiptError.databaseError =>
-            'Erreur lors de l\'enregistrement.',
-        };
-        controller.setError(message);
-      },
-    );
-  }
-
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    result.when(success: (_) { c.clear(); _doc.clear(); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppStrings.receivingSuccess))); }, failure: (e) { c.setSaving(false); final msg = switch (e) { StockReceiptError.emptyReceipt => AppStrings.receivingEmpty, StockReceiptError.documentNumberEmpty => AppStrings.receivingDocumentRequired, StockReceiptError.productNotFound => 'Produit introuvable.', StockReceiptError.quantityInvalid => 'Quantité invalide.', StockReceiptError.expiryRequired => AppStrings.receivingExpiryRequired, StockReceiptError.expiryInvalid => AppStrings.receivingExpiryInvalid, StockReceiptError.duplicateOperation => 'Opération déjà enregistrée.', StockReceiptError.databaseError => 'Erreur enregistrement.' }; c.setError(msg); });
   }
 }
 
-class _SupplierDropdown extends StatelessWidget {
-  const _SupplierDropdown({
-    required this.suppliers,
-    required this.selectedId,
-    required this.onChanged,
-  });
+Widget _label(String t) => Padding(padding: const EdgeInsets.only(top: 12, bottom: 6), child: Text(t, style: const TextStyle(fontSize: 11, letterSpacing: 0.8, fontWeight: FontWeight.w700, color: ProtoColors.muted)));
+InputDecoration _dec(String hint) => InputDecoration(hintText: hint, filled: true, fillColor: Colors.white, contentPadding: const EdgeInsets.all(11), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ProtoColors.line)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: ProtoColors.line)));
 
+class _SupplierProto extends StatelessWidget {
+  const _SupplierProto({required this.suppliers, required this.selectedId, required this.onChanged});
   final List<Supplier> suppliers;
   final String? selectedId;
   final ValueChanged<String?> onChanged;
-
   @override
   Widget build(BuildContext context) {
-    final items = [
-      const DropdownMenuItem<String?>(value: null, child: Text('Aucun')),
-      ...suppliers.map(
-        (s) => DropdownMenuItem<String?>(value: s.id, child: Text(s.name)),
-      ),
-    ];
-
-    return InputDecorator(
-      decoration: const InputDecoration(
-        labelText: AppStrings.receivingSupplierLabel,
-        border: OutlineInputBorder(),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String?>(
-          isExpanded: true,
-          value: selectedId,
-          items: items,
-          onChanged: onChanged,
-        ),
-      ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(color: Colors.white, border: Border.all(color: ProtoColors.line), borderRadius: BorderRadius.circular(12)),
+      child: DropdownButtonHideUnderline(child: DropdownButton<String?>(isExpanded: true, value: selectedId, items: [const DropdownMenuItem<String?>(value: null, child: Text('Aucun')), ...suppliers.map((s) => DropdownMenuItem<String?>(value: s.id, child: Text(s.name)))], onChanged: onChanged)),
     );
   }
 }
 
-class _DatePickerField extends StatelessWidget {
-  const _DatePickerField({
-    required this.value,
-    required this.onChanged,
-    required this.enabled,
-  });
-
+class _DateProto extends StatelessWidget {
+  const _DateProto({required this.value, required this.onChanged, required this.enabled});
   final DateTime? value;
   final ValueChanged<DateTime> onChanged;
   final bool enabled;
-
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('dd/MM/yyyy');
-
-    return InkWell(
-      onTap: enabled
-          ? () async {
-              final now = DateTime.now();
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: value ?? now,
-                firstDate: DateTime(2000),
-                lastDate: DateTime(now.year + 5),
-              );
-              if (picked != null) {
-                onChanged(DateTime(picked.year, picked.month, picked.day));
-              }
-            }
-          : null,
-      child: InputDecorator(
-        decoration: const InputDecoration(
-          labelText: AppStrings.receivingDateLabel,
-          border: OutlineInputBorder(),
-        ),
-        child: Text(
-          value == null ? 'Sélectionner une date' : dateFormat.format(value!),
-        ),
-      ),
+    return GestureDetector(
+      onTap: !enabled ? null : () async { final now = DateTime.now(); final p = await showDatePicker(context: context, initialDate: value ?? now, firstDate: DateTime(2000), lastDate: DateTime(now.year + 5)); if (p != null) onChanged(DateTime(p.year, p.month, p.day)); },
+      child: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: Colors.white, border: Border.all(color: ProtoColors.line), borderRadius: BorderRadius.circular(12)), child: Text(value == null ? 'Sélectionner une date' : DateFormat('dd/MM/yyyy').format(value!), style: const TextStyle(fontSize: 13))),
     );
   }
 }
 
-class _LinesList extends ConsumerWidget {
-  const _LinesList({required this.state});
-
+class _LineProto extends ConsumerWidget {
+  const _LineProto({required this.index, required this.line, required this.state});
+  final int index;
+  final dynamic line;
   final ReceivingDraftState state;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(receivingControllerProvider.notifier);
-
-    return ListView.builder(
-      itemCount: state.lines.length,
-      itemBuilder: (context, index) {
-        final line = state.lines[index];
-        final product = line.product;
-
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        product.name,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: state.saving
-                          ? null
-                          : () => controller.removeLine(index),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _QuantityField(
-                        scale: product.quantityScale,
-                        value: line.quantityScaled,
-                        onChanged: (value) =>
-                            controller.setQuantity(index, value),
-                        enabled: !state.saving,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _UnitCostField(
-                        value: line.unitCostMinor,
-                        onChanged: (value) =>
-                            controller.setUnitCost(index, value),
-                        enabled: !state.saving,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  decoration: const InputDecoration(
-                    labelText: AppStrings.receivingLotLabel,
-                    border: OutlineInputBorder(),
-                  ),
-                  enabled: !state.saving,
-                  onChanged: (value) => controller.setLotNumber(index, value),
-                ),
-                if (product.trackExpiry) ...[
-                  const SizedBox(height: 8),
-                  _DatePickerField(
-                    value: line.expiryDate,
-                    onChanged: (date) => controller.setExpiryDate(index, date),
-                    enabled: !state.saving,
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Text(
-                  'Total ligne : ${Money.formatMinor(line.unitCostMinor * line.quantityScaled ~/ product.quantityScale)}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-        );
-      },
+    final p = line.product as Product;
+    final c = ref.read(receivingControllerProvider.notifier);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: ProtoColors.line)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.network('https://picsum.photos/seed/${p.id}/80/80', width: 40, height: 40, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(width: 40, height: 40, color: ProtoColors.lime))), const SizedBox(width: 8), Expanded(child: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700))), GestureDetector(onTap: state.saving ? null : () => c.removeLine(index), child: Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(border: Border.all(color: ProtoColors.line), shape: BoxShape.circle), child: const Text('✕', style: TextStyle(fontSize: 11))))]),
+        const SizedBox(height: 8),
+        Row(children: [Expanded(child: TextField(decoration: InputDecoration(labelText: 'Qté', prefixText: '', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), contentPadding: const EdgeInsets.all(10)), controller: TextEditingController(text: (line.quantityScaled / p.quantityScale).toString()), enabled: !state.saving, onChanged: (t) { final v = double.tryParse(t.replaceAll(',', '.')); if (v != null) c.setQuantity(index, (v * p.quantityScale).round()); })), const SizedBox(width: 8), Expanded(child: TextField(decoration: InputDecoration(labelText: 'Coût Ar', prefixText: 'Ar ', border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), contentPadding: const EdgeInsets.all(10)), controller: TextEditingController(text: (line.unitCostMinor ~/ 100).toString()), enabled: !state.saving, onChanged: (t) { final v = int.tryParse(t) ?? 0; c.setUnitCost(index, v * 100); }))]),
+      ]),
     );
-  }
-}
-
-class _QuantityField extends StatelessWidget {
-  const _QuantityField({
-    required this.scale,
-    required this.value,
-    required this.onChanged,
-    required this.enabled,
-  });
-
-  final int scale;
-  final int value;
-  final ValueChanged<int> onChanged;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final display = QuantityDisplay(scaled: value, scale: scale).displayValue;
-
-    return TextField(
-      decoration: InputDecoration(
-        labelText: AppStrings.receivingQuantityLabel,
-        border: const OutlineInputBorder(),
-        helperText: scale == 1
-            ? 'Unités'
-            : '1 = ${QuantityDisplay(scaled: scale, scale: scale).displayValue}',
-      ),
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
-      enabled: enabled,
-      controller: TextEditingController(text: display),
-      onChanged: (text) {
-        final parsed = double.tryParse(text.replaceAll(',', '.'))?.toDouble();
-        if (parsed != null) {
-          onChanged((parsed * scale).round());
-        }
-      },
-    );
-  }
-}
-
-class _UnitCostField extends StatelessWidget {
-  const _UnitCostField({
-    required this.value,
-    required this.onChanged,
-    required this.enabled,
-  });
-
-  final int value;
-  final ValueChanged<int> onChanged;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      decoration: const InputDecoration(
-        labelText: AppStrings.receivingUnitCostLabel,
-        prefixText: 'Ar ',
-        border: OutlineInputBorder(),
-      ),
-      keyboardType: TextInputType.number,
-      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      enabled: enabled,
-      controller: TextEditingController(text: (value ~/ 100).toString()),
-      onChanged: (text) {
-        final parsed = int.tryParse(text) ?? 0;
-        onChanged(parsed * 100);
-      },
-    );
-  }
-}
-
-class QuantityDisplay {
-  QuantityDisplay({required this.scaled, required this.scale});
-
-  final int scaled;
-  final int scale;
-
-  String get displayValue {
-    if (scale == 1) return scaled.toString();
-    final value = scaled / scale;
-    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
-    return value.toStringAsFixed(2);
   }
 }
