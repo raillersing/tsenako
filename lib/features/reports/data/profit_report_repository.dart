@@ -61,6 +61,29 @@ class ReportComparison {
   final double? marginPointsChange;
 }
 
+/// Produit top par quantité ou bénéfice sur une période.
+class TopProductProfit {
+  TopProductProfit({
+    required this.productId,
+    required this.productName,
+    required this.quantityScaled,
+    required this.quantityScale,
+    required this.revenue,
+    required this.cogs,
+    required this.profit,
+    required this.unit,
+  });
+
+  final String productId;
+  final String productName;
+  final int quantityScaled;
+  final int quantityScale;
+  final int revenue;
+  final int cogs;
+  final int profit;
+  final String unit;
+}
+
 /// Rapport de marge brute pour une période donnée.
 class ProfitReport {
   ProfitReport({
@@ -74,6 +97,8 @@ class ProfitReport {
     required this.sales,
     this.comparison,
     required this.dataQuality,
+    this.topByQuantity = const [],
+    this.topByProfit = const [],
   });
 
   final DateTime start;
@@ -86,6 +111,8 @@ class ProfitReport {
   final List<ProfitSaleLine> sales;
   final ReportComparison? comparison;
   final ReportDataQuality dataQuality;
+  final List<TopProductProfit> topByQuantity;
+  final List<TopProductProfit> topByProfit;
 }
 
 /// Erreurs métier du repository de reporting.
@@ -151,6 +178,8 @@ class ProfitReportRepository {
           sales: current.sales,
           comparison: comparison,
           dataQuality: dataQuality,
+          topByQuantity: current.topByQuantity,
+          topByProfit: current.topByProfit,
         ),
       );
     } on Exception catch (_) {
@@ -265,6 +294,49 @@ class ProfitReportRepository {
         ? (grossProfit / totalRevenue) * 100
         : null;
 
+    // Top produits par quantité et par bénéfice
+    final byProduct = <String, _TopAcc>{};
+    for (final line in saleLines) {
+      final acc = byProduct.putIfAbsent(
+        line.productId,
+        () => _TopAcc(productId: line.productId),
+      );
+      acc.quantityScaled += line.quantityScaled;
+      acc.revenue += line.lineTotalMinor;
+      // cogs pour cette ligne
+      final lineAllocs = allocationsBySaleLine[line.id] ?? const [];
+      final scale = quantityScaleByProduct[line.productId] ?? 1000;
+      if (lineAllocs.isEmpty) {
+        final snap = line.unitCostSnapshotMinor;
+        if (snap != null) acc.cogs += (line.quantityScaled * snap) ~/ scale;
+      } else {
+        for (final a in lineAllocs) {
+          if (a.unitCostMinor != null) {
+            acc.cogs += (a.quantityAllocatedScaled * a.unitCostMinor!) ~/ scale;
+          }
+        }
+      }
+    }
+    // Enrichir avec noms/units
+    final productById = {for (final p in products) p.id: p};
+    final tops = byProduct.values.map((a) {
+      final p = productById[a.productId];
+      return TopProductProfit(
+        productId: a.productId,
+        productName: p?.name ?? a.productId,
+        quantityScaled: a.quantityScaled,
+        quantityScale: p?.quantityScale ?? 1000,
+        revenue: a.revenue,
+        cogs: a.cogs,
+        profit: a.revenue - a.cogs,
+        unit: p?.unit ?? '',
+      );
+    }).toList();
+    tops.sort((a, b) => b.quantityScaled.compareTo(a.quantityScaled));
+    final topByQty = tops.take(5).toList();
+    tops.sort((a, b) => b.profit.compareTo(a.profit));
+    final topByProfit = tops.take(5).toList();
+
     return ProfitReport(
       start: start,
       end: end,
@@ -274,6 +346,8 @@ class ProfitReportRepository {
       marginPercent: marginPercent,
       isEstimate: isEstimate,
       sales: reportSales,
+      topByQuantity: topByQty,
+      topByProfit: topByProfit,
       dataQuality: ReportDataQuality(
         costCoveragePercent: null,
         lastInventoryDate: null,
@@ -283,6 +357,9 @@ class ProfitReportRepository {
       ),
     );
   }
+
+  // ignore: unused_element
+  static String _formatMoney(int minor) => 'Ar $minor';
 
   Future<ReportDataQuality> _buildDataQuality(String storeId) async {
     // Couverture coûts : % lignes avec coût disponible
@@ -371,4 +448,12 @@ class ProfitReportRepository {
       expenseCategoriesCount: expenseCats,
     );
   }
+}
+
+class _TopAcc {
+  _TopAcc({required this.productId});
+  final String productId;
+  int quantityScaled = 0;
+  int revenue = 0;
+  int cogs = 0;
 }

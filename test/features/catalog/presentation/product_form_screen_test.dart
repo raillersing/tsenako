@@ -87,11 +87,15 @@ void main() {
       await tester.tap(find.text('Ouvrir'));
       await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).at(0), 'Riz 1kg');
-      await tester.enterText(find.byType(TextField).at(1), 'RIZ-001');
-      await tester.enterText(find.byType(TextField).at(2), 'kg');
-      await tester.enterText(find.byType(TextField).at(3), '4500');
+      await tester.enterText(find.byType(TextField).at(1), 'Riz 1kg');
+      await tester.enterText(find.byType(TextField).at(2), 'RIZ-001');
+      await tester.enterText(find.byType(TextField).at(3), 'kg');
+      await tester.ensureVisible(find.byType(TextField).at(5));
+      await tester.enterText(find.byType(TextField).at(5), '4500');
+      await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.byType(DropdownButton<String?>));
+      await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButton<String?>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Épicerie').last);

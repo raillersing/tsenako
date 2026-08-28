@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tsenako — Rapport intermédiaire 27 août 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FCFCF9;--surface:#fff;--ink:#0A0F1E;--muted:#6B7280;--line:#EAE8E0;--accent:#0B6B4D;--lime:#EAF7EF;--warn:#9A5A0A;--crit:#DC2626;--r:14px;--shadow:0 8px 24px rgba(10,15,30,.06)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;line-height:1.6}
+.hero{max-width:820px;margin:0 auto;padding:28px 16px 10px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:'Fraunces',serif;font-size:32px;margin:6px 0}
+h2{font-family:'Fraunces',serif;font-size:20px;margin:24px 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(10,15,30,.04);margin:10px 0}
+.badge{display:inline-flex;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.badge.ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.metric{text-align:center;padding:16px}
+.metric b{font-family:'Fraunces',serif;font-size:28px;display:block}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+.container{max-width:820px;margin:0 auto;padding:0 16px 24px}
+footer{margin:20px 0;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;text-align:center}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="eyebrow">Rapport intermédiaire • 27 août 2025 • Tsenako 2.3→2.4</div>
+  <h1>Avancement global — 5 chantiers clos</h1>
+  <p style="color:var(--muted)">Synthèse des corrections SRP + refonte UI/UX + nouvelles fonctionnalités validées en prototype. Build APK en cours.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+    <span class="badge ok">✓ 188 tests</span><span class="badge ok">✓ analyze 0</span><span class="badge ok">✓ tag v1.0.0</span><span class="badge">5 P prioritaires</span>
+  </div>
+</div>
+<div class="container">
+  <div class="grid">
+    <div class="card metric"><b>188</b><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">tests PASS</span></div>
+    <div class="card metric"><b>0</b><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">analyze issues</span></div>
+    <div class="card metric"><b>2</b><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">migrations (v2)</span></div>
+    <div class="card metric"><b>218M</b><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)">APK debug</span></div>
+  </div>
+
+  <h2>1. Chantiers livrés (SRP)</h2>
+  <div class="card">
+  <table>
+    <tr><th>#</th><th>Chantier</th><th>Livrable</th><th>Fichiers</th></tr>
+    <tr><td>P0</td><td>Backup chiffré</td><td>AES-CBC 32b + Keystore + .db.enc + manifeste {iv,sha256} + restore atomique</td><td><code>lib/features/backup/data/backup_repository.dart:51</code></td></tr>
+    <tr><td>P0</td><td>Timezone</td><td>tzdata + getLocation(Indian/Antananarivo) + fallback</td><td><code>lib/core/time_utils.dart:13</code></td></tr>
+    <tr><td>P1</td><td>Deps KGP</td><td>file_picker 10→12, secure_storage 9→11, mobile_scanner 6→7, win32 5→6 + api FilePicker.getDirectoryPath</td><td><code>pubspec.yaml:47</code></td></tr>
+    <tr><td>P1</td><td>go_router</td><td>StatefulShellRoute 5 branches + More push fallback</td><td><code>lib/app/router.dart:1 lib/app/app_shell.dart:10</code></td></tr>
+    <tr><td>P1</td><td>Git</td><td>commit 38555ef + tag v1.0.0</td><td><code>git log</code></td></tr>
+  </table>
+  </div>
+
+  <h2>2. Refonte UI/UX</h2>
+  <div class="card">
+    <p><strong>Prototype v4</strong> <code>docs/UX_PROTOTYPE.html</code> — editorial bento + glass 14px + scan pulse/shutter + swipe + hash + dark toggle. Validé → appliqué <code>lib/app/theme.dart:10</code> (seed #0B6B4D bg #FCFCF9 radius 20) + <code>lib/app/app_shell.dart</code>.</p>
+    <p><strong>Fiche produit</strong> <code>lib/database/app_database.dart:88</code> migration v1→2 <code>imageUrl</code> + <code>lib/features/catalog/presentation/product_form_screen.dart:1</code> photo 96×96 + coût/vente → marge live <code>lib/features/catalog/presentation/product_form_controller.dart:1</code> + <code>lib/features/catalog/data/product_repository.dart:28</code>.</p>
+    <p><strong>Compta</strong> <code>lib/features/accounting/presentation/accounting_screen.dart:1</code> 4 tabs Journal/Sessions/Dépenses/Fournisseurs + bento trésorerie.</p>
+    <p><strong>Reporting Top</strong> validé — à dev: <code>topByQty/topByProfit</code> + <code>fl_chart</code> (ajouté <code>pubspec.yaml</code>)</p>
+  </div>
+
+  <h2>3. Reporting — journalier / hebdo / mensuel / annuel</h2>
+  <div class="card">
+    <p>Conservé: segment 8 pills <code>lib/features/reports/presentation/profit_report_screen.dart:146</code> (Auj./Hier/Sem./Sem.-1/Mois/Mois-1/Année/Toujours) + nouveau <code>docs/UX_PROTOTYPE_REPORTING.html:1</code> 4 onglets dédiés avec bar 7j/4s/12m + top produits quantité/bénéfice.</p>
+  </div>
+
+  <h2>4. Prochaine étape (Phase 10)</h2>
+  <div class="card">
+    <ol style="margin:0;padding-left:18px;font-size:13px">
+      <li>Reporting Top produits — étendre <code>ProfitReport</code> + <code>fl_chart</code> bars + CSV <code>top_produits.csv</code></li>
+      <li>Vérification finale <code>flutter analyze</code> + <code>flutter test</code> + <code>flutter build apk --debug</code></li>
+    </ol>
+  </div>
+
+  <div class="card" style="background:var(--lime);border-color:#D1FAE5">
+    <strong>Accès:</strong> Prototype <a href="UX_PROTOTYPE.html">UX_PROTOTYPE.html</a> • Reporting <a href="UX_PROTOTYPE_REPORTING.html">UX_PROTOTYPE_REPORTING.html</a> • Features <a href="FEATURES.html">FEATURES.html</a> • Install <a href="INSTALL_ANDROID.html">INSTALL_ANDROID.html</a> • APK <code>build/app/outputs/flutter-apk/app-debug.apk</code>
+  </div>
+
+  <footer>Tsenako • 27 août 2025 • tag v1.0.0 • <code>flutter analyze 0 • 188 tests</code> • http://localhost:8000/INTERMEDIATE_REPORT_2025_08_27.html</footer>
+</div>
+</body>
+</html>

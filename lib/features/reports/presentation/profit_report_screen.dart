@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -136,6 +137,8 @@ class _ProfitReportScreenState extends ConsumerState<ProfitReportScreen> {
           if (report.comparison != null)
             SliverToBoxAdapter(child: _ComparisonCard(report: report)),
           SliverToBoxAdapter(child: _DataQualityCard(report: report)),
+          if (report.topByQuantity.isNotEmpty || report.topByProfit.isNotEmpty)
+            SliverToBoxAdapter(child: _TopProductsSection(report: report)),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -386,6 +389,83 @@ class _DataQualityCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _TopProductsSection extends StatelessWidget {
+  const _TopProductsSection({required this.report});
+  final ProfitReport report;
+  @override
+  Widget build(BuildContext context) {
+    if (report.topByQuantity.isEmpty && report.topByProfit.isEmpty) return const SizedBox.shrink();
+    return Column(
+      children: [
+        if (report.topByQuantity.isNotEmpty)
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Top 5 quantité vendue', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                SizedBox(height: 120, child: BarChart(BarChartData(
+                  barGroups: [
+                    for (int i = 0; i < report.topByQuantity.length; i++)
+                      BarChartGroupData(x: i, barRods: [BarChartRodData(toY: report.topByQuantity[i].quantityScaled.toDouble(), color: Theme.of(context).colorScheme.primary, width: 14, borderRadius: BorderRadius.circular(4))]),
+                  ],
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (v, _) {
+                      final idx = v.toInt();
+                      if (idx < 0 || idx >= report.topByQuantity.length) return const SizedBox();
+                      final name = report.topByQuantity[idx].productName;
+                      return Padding(padding: const EdgeInsets.only(top: 4), child: Text(name.length > 6 ? name.substring(0, 6) : name, style: const TextStyle(fontSize: 9)));
+                    })),
+                  ),
+                  gridData: FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                ))),
+                const SizedBox(height: 8),
+                ...report.topByQuantity.map((p) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(p.productName, style: const TextStyle(fontSize: 12))), Text('${(p.quantityScaled / p.quantityScale).toStringAsFixed(1)} ${p.unit} • ${Money.formatMinor(p.revenue)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))]))),
+              ]),
+            ),
+          ),
+        if (report.topByProfit.isNotEmpty)
+          Card(
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Top 5 bénéfice', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                SizedBox(height: 120, child: BarChart(BarChartData(
+                  barGroups: [
+                    for (int i = 0; i < report.topByProfit.length; i++)
+                      BarChartGroupData(x: i, barRods: [BarChartRodData(toY: report.topByProfit[i].profit.toDouble(), color: report.topByProfit[i].profit >= 0 ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error, width: 14, borderRadius: BorderRadius.circular(4))]),
+                  ],
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (v, _) {
+                      final idx = v.toInt();
+                      if (idx < 0 || idx >= report.topByProfit.length) return const SizedBox();
+                      final name = report.topByProfit[idx].productName;
+                      return Padding(padding: const EdgeInsets.only(top: 4), child: Text(name.length > 6 ? name.substring(0, 6) : name, style: const TextStyle(fontSize: 9)));
+                    })),
+                  ),
+                  gridData: FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                ))),
+                const SizedBox(height: 8),
+                ...report.topByProfit.map((p) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(p.productName, style: const TextStyle(fontSize: 12))), Text('${Money.formatMinor(p.profit)} • ${p.profit >= 0 ? '+' : ''}${p.revenue > 0 ? ((p.profit / p.revenue) * 100).toStringAsFixed(1) : '—'}%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.profit >= 0 ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error))]))),
+              ]),
+            ),
+          ),
+      ],
     );
   }
 }

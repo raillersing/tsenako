@@ -36,6 +36,7 @@ class ProductInput {
     this.quantityScale = 1000,
     this.minStockScaled = 0,
     this.trackExpiry = false,
+    this.imageUrl,
   });
 
   final String name;
@@ -46,6 +47,7 @@ class ProductInput {
   final int quantityScale;
   final int minStockScaled;
   final bool trackExpiry;
+  final String? imageUrl;
 }
 
 /// Repository d'écriture unique pour les produits et leurs codes-barres.
@@ -174,6 +176,7 @@ class ProductRepository {
                 salePriceMinor: input.salePrice.minor,
                 minStockScaled: Value(input.minStockScaled),
                 trackExpiry: Value(input.trackExpiry),
+                imageUrl: input.imageUrl == null ? const Value.absent() : Value(input.imageUrl),
                 archived: const Value(false),
                 createdAtUtc: now,
                 updatedAtUtc: now,
@@ -219,6 +222,7 @@ class ProductRepository {
             salePriceMinor: Value(input.salePrice.minor),
             minStockScaled: Value(input.minStockScaled),
             trackExpiry: Value(input.trackExpiry),
+            imageUrl: input.imageUrl == null ? const Value.absent() : Value(input.imageUrl),
             updatedAtUtc: Value(TimeUtils.nowUtc()),
           ),
         );

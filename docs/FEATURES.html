@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tsenako — Liste complète des fonctionnalités</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FCFCF9;--surface:#fff;--ink:#0A0F1E;--muted:#6B7280;--line:#EAE8E0;--accent:#0B6B4D;--accentSub:#EAF7EF;--warn:#9A5A0A;--warnSub:#FFF7ED;--crit:#DC2626;--r:16px;--shadow:0 8px 24px rgba(10,15,30,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;line-height:1.6}
+.hero{max-width:880px;margin:0 auto;padding:28px 16px 12px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:'Fraunces',serif;font-size:36px;line-height:1;margin:8px 0 8px}
+h2{font-family:'Fraunces',serif;font-size:22px;margin:28px 0 10px}
+h3{font-size:15px;margin:14px 0 6px}
+.lead{color:var(--muted);max-width:700px}
+.container{max-width:880px;margin:0 auto;padding:0 16px 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 8px rgba(10,15,30,.04);margin:10px 0}
+.badge{display:inline-flex;gap:6px;align-items:center;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.badge.ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+.badge.todo{background:var(--warnSub);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--bg)}
+code{font-family:'IBM Plex Mono',monospace;font-size:11px;background:#fff;border:1px solid var(--line);padding:2px 6px;border-radius:6px}
+.toc{position:sticky;top:0;background:rgba(252,252,249,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;gap:8px;overflow:auto}
+.toc a{white-space:nowrap;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:600;color:var(--ink);text-decoration:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+footer{margin:24px 0;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="eyebrow">Tsenako 1.0.0 • inventaire complet • validé design v4</div>
+  <h1>Liste complète des fonctionnalités</h1>
+  <p class="lead">Source: <code>ARCHITECTURE.md</code> <code>BUSINESS_RULES.md</code> <code>DATA_MODEL.md</code> <code>FINANCIAL_REPORTING.md</code> <code>SECURITY_AND_BACKUP.md</code> <code>UX_SPEC.md</code> + prototype <code>docs/UX_PROTOTYPE.html</code>. CLI illisible → cette page web fait foi.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <span class="badge ok">✓ 188 tests</span><span class="badge ok">✓ analyze 0</span><span class="badge ok">✓ APK 218M</span><span class="badge todo">10 domaines • 26 tables • 10 écrans</span>
+  </div>
+</div>
+<div class="toc">
+  <a href="#socle">Socle</a><a href="#catalogue">Catalogue</a><a href="#stock">Stock</a><a href="#vente">Vente</a><a href="#inventaire">Inventaire</a><a href="#alertes">Alertes</a><a href="#reporting">Reporting</a><a href="#compta">Compta</a><a href="#backup">Backup</a><a href="#home">Home</a><a href="#parcours">Parcours</a><a href="#ordre">Ordre dev</a>
+</div>
+<div class="container">
+
+<div class="card">
+  <h3>Raccourcis</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="badge" href="UX_PROTOTYPE.html">→ Prototype v4</a>
+    <a class="badge" href="INSTALL_ANDROID.html">→ Installer APK</a>
+    <a class="badge" href="../build/app/outputs/flutter-apk/app-debug.apk">→ APK</a>
+  </div>
+</div>
+
+<h2 id="socle">1. Socle — <code>lib/app/ lib/core/ lib/database/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Fichiers</th><th>État</th></tr>
+<tr><td>Onboarding 6 étapes (magasin, MGA, FR, fuseau, seuils, comptes, PIN)</td><td><code>lib/features/onboarding/presentation/onboarding_screen.dart</code> <code>lib/features/onboarding/data/settings_repository.dart</code></td><td><span class="badge ok">fait</span></td></tr>
+<tr><td>Auth PIN haché sel + hasPin()</td><td><code>lib/features/pin_login/presentation/pin_login_screen.dart</code></td><td><span class="badge ok">fait</span></td></tr>
+<tr><td>Thème clair/sombre</td><td><code>lib/app/theme.dart lib/app/theme_controller.dart</code></td><td><span class="badge ok">fait</span></td></tr>
+<tr><td>Offline 100% • int64 money • scaled qty • FK ON</td><td><code>lib/core/money.dart lib/core/quantity.dart lib/database/app_database.dart:443</code></td><td><span class="badge ok">fait</span></td></tr>
+<tr><td>operationId idempotent + UNIQUE INDEX</td><td><code>lib/core/id_utils.dart lib/database/app_database.dart:443</code></td><td><span class="badge ok">fait</span></td></tr>
+</table>
+</div>
+
+<h2 id="catalogue">2. Catalogue — <code>lib/features/catalog/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Détail</th><th>Fichiers</th></tr>
+<tr><td>Catégories CRUD</td><td><code>categories</code> couleurs</td><td><code>lib/features/catalog/data/category_repository.dart</code></td></tr>
+<tr><td>Produits</td><td><code>products</code> internalCode unique, archived, quantityScale, salePriceMinor, minStockScaled, trackExpiry, <strong>imageUrl 96×96</strong> (v4)</td><td><code>lib/features/catalog/data/product_repository.dart</code></td></tr>
+<tr><td>Codes-barres</td><td><code>product_barcodes</code> normalisation + EAN/GS1</td><td><code>lib/features/catalog/data/barcode_utils.dart</code></td></tr>
+<tr><td>Fiche produit</td><td>Photo + nom/code/cat/unité + <strong>prix revient vs prix vente → marge % + Ar</strong> temps réel</td><td><code>lib/features/catalog/presentation/product_form_screen.dart</code> <code>docs/UX_PROTOTYPE.html#productForm</code></td></tr>
+</table>
+</div>
+
+<h2 id="stock">3. Stock / Réception — <code>lib/features/receiving/ lib/features/stock/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Tables</th><th>Fichiers</th></tr>
+<tr><td>Lots</td><td><code>stock_batches</code> lotNumber, expiryDate, receivedDate, unitCostMinor</td><td><code>lib/features/receiving/domain/receiving_model.dart</code></td></tr>
+<tr><td>Mouvements append-only</td><td><code>stock_movements</code> FEFO</td><td><code>BUSINESS_RULES.md:5</code></td></tr>
+<tr><td>Réception atomique</td><td><code>stock_receipts/lines/batches/movements</code></td><td><code>lib/features/receiving/data/stock_receipt_repository.dart:20</code></td></tr>
+<tr><td>Stock dispo</td><td>somme lots non expirés</td><td><code>lib/features/stock/data/stock_repository.dart</code></td></tr>
+</table>
+</div>
+
+<h2 id="vente">4. Vente / Caisse — <code>lib/features/sales/ lib/features/cash/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Détail</th></tr>
+<tr><td>Panier scan-first</td><td><code>CartController</code> + <code>CartError.outOfStock</code></td></tr>
+<tr><td>Vente atomique</td><td><code>SaleRepository.createSaleFromCart({operationId})</code> → sales/lines/allocations/movements sale_out + payments + cash_ledger_entries <code>lib/features/sales/data/sale_repository.dart:21</code></td></tr>
+<tr><td>Journal & Sessions</td><td><code>cash_journal_repository.dart</code> <code>cash_session_repository.dart</code> open/close expected/counted/difference</td></tr>
+</table>
+</div>
+
+<h2 id="inventaire">5. Inventaire — <code>lib/features/inventory/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Détail</th></tr>
+<tr><td>Comptages</td><td><code>inventory_counts/lines</code> draft → addLine → finalizeCount({reason, operationId}) motif obligatoire si diff&lt;0 + audit + garde stock négatif <code>lib/features/inventory/data/inventory_repository.dart:52</code></td></tr>
+</table>
+</div>
+
+<h2 id="alertes">6. Alertes — <code>lib/features/alerts/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Détail</th></tr>
+<tr><td>Péremption J/3/7/14/30 + rupture/faible</td><td><code>AlertRepository.getAlerts() + acknowledge</code> <code>lib/features/alerts/data/alert_repository.dart:6</code></td></tr>
+<tr><td>Notifs quotidiennes 08:00</td><td><code>lib/platform/notifications/notification_service.dart:50</code> + POST_NOTIFICATIONS <code>android/app/src/main/AndroidManifest.xml:2</code></td></tr>
+</table>
+</div>
+
+<h2 id="reporting">7. Reporting — <code>lib/features/reports/</code></h2>
+<div class="card">
+<table>
+<tr><th>Fonction</th><th>Détail</th></tr>
+<tr><td>Marge brute</td><td>périodes today/yesterday/thisWeek/lastWeek/thisMonth/lastMonth/thisYear/lastYear/custom/always <code>lib/features/reports/presentation/profit_report_controller.dart:9</code> + comparatif même portion <code>Non comparable</code></td></tr>
+<tr><td>Qualité</td><td>costCoverage, lastInventory, negativeStocks, corrections, expenseCats <code>lib/features/reports/data/profit_report_repository.dart:60</code></td></tr>
+<tr><td>Exports mêmes totaux</td><td>PDF/CSV + disclaimer non certifié <code>lib/features/reports/data/profit_pdf_exporter.dart:15</code></td></tr>
+</table>
+</div>
+
+<h2 id="compta">8. Comptabilité — nouveau <code>lib/features/accounting/</code> (v4)</h2>
+<div class="card">
+<p><code>docs/UX_PROTOTYPE.html#accounting</code> — bento Trésorerie totale 2 caisses + 4 tabs <strong>Journal</strong> (sale_in/transfer/expense) / <strong>Sessions</strong> / <strong>Dépenses</strong> <code>operating_expenses/categories</code> / <strong>Fournisseurs</strong> <code>supplier_payments</code> + qualité rapprochement.</p>
+<table><tr><th>Table</th><th>Usage</th></tr><tr><td><code>cash_ledger_entries</code></td><td>Journal</td></tr><tr><td><code>cash_sessions</code></td><td>Sessions</td></tr><tr><td><code>operating_expenses</code></td><td>Dépenses</td></tr><tr><td><code>supplier_payments</code></td><td>Fournisseurs</td></tr></table>
+</div>
+
+<h2 id="backup">9. Sauvegarde — <code>lib/features/backup/</code></h2>
+<div class="card">
+<p><code>SECURITY_AND_BACKUP.md:7</code> — <code>backupDatabaseTo()</code> <code>.db.enc</code> AES-CBC clé Keystore + manifeste <code>{iv, sha256, sha256Encrypted}</code> <code>lib/features/backup/data/backup_repository.dart:51</code> + preview/restore atomique + CSV ventes.</p>
+</div>
+
+<h2 id="home">10. Home — <code>lib/features/home/</code></h2>
+<div class="card">
+<p>Bento 4 KPI CA/marge/alertes/valeur stock + Top 5 + raccourcis <code>lib/features/home/presentation/home_screen.dart:14</code></p>
+</div>
+
+<h2 id="parcours">Parcours utilisateur — <code>UX_SPEC.md:5</code></h2>
+<div class="grid">
+<div class="card"><strong>Onboarding</strong><br>Magasin → MGA/FR/fuseau → seuils → comptes → PIN → demo/1er produit</div>
+<div class="card"><strong>Vendre</strong><br>Scan focus → catalogue → panier → Payer → FEFO + écriture caisse</div>
+<div class="card"><strong>Réception</strong><br>Fournisseur/doc/date → lignes qty/coût/lot/exp → Valider → lots/mouvements</div>
+<div class="card"><strong>Fiche produit</strong><br>Photo → nom/code → prix revient/vente → marge live → enregistrer</div>
+<div class="card"><strong>Inventaire</strong><br>Brouillon → scan → écart → motif si négatif → Finaliser → ajustements</div>
+<div class="card"><strong>Alertes</strong><br>J/3/7/14/30 + rupture → acquitter → notif 08:00</div>
+<div class="card"><strong>Compta</strong><br>Journal → Session close → Dépense → Paiement fournisseur</div>
+<div class="card"><strong>Backup</strong><br>Sauvegarder .enc + manifeste → Restaurer (safety .bak)</div>
+</div>
+
+<h2 id="ordre">Ordre de dev (SRP)</h2>
+<div class="card">
+<ol style="margin:0;padding-left:18px">
+<li><code>core/database/theme</code></li>
+<li>Catalogue + fiche produit imageUrl/marge</li>
+<li>Stock/Réception</li>
+<li>Vente</li>
+<li>Inventaire</li>
+<li>Comptabilité</li>
+<li>Alertes/Notifs</li>
+<li>Reporting</li>
+<li>Backup</li>
+<li>Home</li>
+</ol>
+<p style="margin:8px 0 0;font-size:12px;color:var(--muted)">Prototype v4 déjà cliquable — dev écran par écran après validation de cette liste.</p>
+<button onclick="if(confirm('Valider et passer en build ?')) alert('OK — lance build dev 1→10')" style="margin-top:10px;padding:10px 14px;border-radius:999px;border:0;background:var(--ink);color:#fff;font-weight:700">Valider la liste → Build</button>
+</div>
+
+<footer>Tsenako v1.0.0 • <code>docs/FEATURES.html</code> • <code>docs/UX_PROTOTYPE.html</code> • <code>docs/INSTALL_ANDROID.html</code> • tag <code>v1.0.0</code></footer>
+</div>
+</body>
+</html>

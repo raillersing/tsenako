@@ -117,7 +117,7 @@ void main() {
         initialQuantity: 5,
       );
       final batchSooner = await createBatch(
-        expiryDate: DateTime(2026, 8, 27),
+        expiryDate: DateTime(2026, 8, 29),
         initialQuantity: 5,
       );
 
@@ -130,7 +130,7 @@ void main() {
     });
 
     test('allocateFefo consomme plusieurs lots si nécessaire', () async {
-      await createBatch(expiryDate: DateTime(2026, 8, 27), initialQuantity: 3);
+      await createBatch(expiryDate: DateTime(2026, 8, 29), initialQuantity: 3);
       await createBatch(expiryDate: DateTime(2026, 9, 10), initialQuantity: 5);
 
       final result = await repository.allocateFefo(

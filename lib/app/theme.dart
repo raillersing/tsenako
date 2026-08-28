@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 /// rouge réservé à l'erreur/destruction.
 /// Supporte les modes clair et sombre.
 abstract class AppTheme {
-  static const _seedColor = Color(0xff176b5b);
+  static const _seedColor = Color(0xFF0B6B4D);
+  static const _bgColor = Color(0xFFFCFCF9);
 
   static ThemeData lightTheme() {
     final scheme = ColorScheme.fromSeed(
@@ -24,36 +25,47 @@ abstract class AppTheme {
   }
 
   static ThemeData _buildTheme(ColorScheme scheme, Brightness brightness) {
+    final isLight = brightness == Brightness.light;
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: isLight ? _bgColor : scheme.surface,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
+        backgroundColor: (isLight ? _bgColor : scheme.surface).withValues(alpha: 0.92),
         foregroundColor: scheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 1,
       ),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
+      inputDecorationTheme: InputDecorationTheme(
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: scheme.outlineVariant)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: scheme.primary, width: 1.5)),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: scheme.surface,
         selectedItemColor: scheme.primary,
         unselectedItemColor: scheme.onSurfaceVariant,
       ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surface,
+        indicatorColor: scheme.primaryContainer,
+        elevation: 0,
+      ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
       ),
       cardTheme: CardThemeData(
-        color: scheme.surfaceContainerHighest,
+        color: scheme.surface,
         elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6))),
+        shadowColor: Colors.black.withValues(alpha: 0.06),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
     );

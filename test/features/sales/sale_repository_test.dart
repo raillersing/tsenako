@@ -226,7 +226,7 @@ void main() {
             StockBatchesCompanion.insert(
               id: batchB,
               productId: product.id,
-              expiryDate: Value(DateTime(2026, 8, 27)),
+              expiryDate: Value(DateTime(2026, 8, 29)),
               receivedDate: DateTime(2026, 8, 15),
               createdAtUtc: now,
             ),

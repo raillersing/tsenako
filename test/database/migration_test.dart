@@ -13,8 +13,8 @@ void main() {
       await db.close();
     });
 
-    test('schemaVersion est 1', () {
-      expect(db.schemaVersion, 1);
+    test('schemaVersion est 2', () {
+      expect(db.schemaVersion, 2);
     });
 
     test('onCreate crée toutes les tables', () async {

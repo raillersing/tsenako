@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tsenako — Installer sur Android</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FDFCFA;--surface:#fff;--text:#1A1A1A;--muted:#5A5A5A;--accent:#2E7D5A;--accent-sub:#E8F5EE;--warning:#C77D1B;--warn-sub:#FDF3E3;--border:#E8E5E0;--shadow:0 2px 8px rgba(26,26,26,.06);--radius:10px}
+*{box-sizing:border-box}body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.container{max-width:760px;margin:0 auto;padding:32px 20px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+h1{font-family:'Fraunces',serif;font-size:34px;line-height:1.15;margin:0 0 8px}h2{font-family:'Fraunces',serif;font-size:22px;margin:32px 0 12px}h3{font-size:16px;margin:18px 0 8px}
+.lead{color:var(--muted);font-size:16px;margin:0 0 20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);margin:12px 0}
+.pill{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--accent-sub);color:var(--accent);border:1px solid var(--border)}
+.pill.warn{background:var(--warn-sub);color:var(--warning)}
+.steps{counter-reset:step} .step{position:relative;padding-left:48px;margin:16px 0}
+.step:before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+code{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--bg);border:1px solid var(--border);padding:2px 6px;border-radius:4px}
+pre{background:#111;color:#E8E8E8;padding:14px;border-radius:8px;overflow:auto;font-size:12px;line-height:1.5}
+.note{border-left:4px solid var(--warning);background:var(--warn-sub);border-radius:var(--radius);padding:12px 14px;margin:12px 0}
+.note strong{color:var(--warning)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.badge{display:inline-block;padding:4px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);font-size:12px}
+footer{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;text-align:center}
+a{color:var(--accent)}a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="eyebrow">Tsenako 1.0.0 — Android-first, offline</div>
+  <h1>Installer Tsenako sur Android</h1>
+  <p class="lead">APK debug local — pas de Play Store. 5 min, sans compte Google. L'app reste 100% hors-ligne (SQLite chiffré).</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="pill">✓ APK: build/app/outputs/flutter-apk/app-debug.apk</span>
+    <span class="pill warn">⚠ 218 Mo debug — release ~30 Mo</span>
+    <span class="badge">Android 8+ requis</span>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 6px">1 — Récupérer l'APK depuis WSL</h3>
+    <p style="margin:0">Dans l'Explorateur Windows, colle :</p>
+    <pre>\\wsl.localhost\Ubuntu\home\raillersing\projects\tsenako\build\app\outputs\flutter-apk\app-debug.apk</pre>
+    <p style="margin:8px 0 0">Ou copie vers Téléchargements Windows :</p>
+    <pre>wsl bash -c "cp /home/raillersing/projects/tsenako/build/app/outputs/flutter-apk/app-debug.apk /mnt/c/Users/$USER/Downloads/tsenako-debug.apk && echo ok"</pre>
+    <div class="note"><strong>Astuce WSL:</strong> si le build en arrière-plan tourne encore, attends <code>tail -f /tmp/build_apk.log</code> → <code>Build succeeded</code>.</div>
+  </div>
+
+  <h2>2 — Transférer sur le téléphone</h2>
+  <div class="grid">
+    <div class="card"><strong>USB</strong><br>Glisse <code>tsenako-debug.apk</code> dans <code>Téléchargement</code> du téléphone.</div>
+    <div class="card"><strong>Drive / Telegram / Mail</strong><br>Envoie-toi le fichier, ouvre-le sur le téléphone.</div>
+    <div class="card"><strong>ADB (dev)</strong><br><code>adb install -r app-debug.apk</code></div>
+  </div>
+
+  <h2>3 — Autoriser l'installation</h2>
+  <div class="steps">
+    <div class="step"><strong>Ouvre l'APK</strong> dans le gestionnaire de fichiers → tape <code>tsenako-debug.apk</code>.</div>
+    <div class="step"><strong>Autorise</strong> : Android bloque par défaut.<br>
+      <code>Paramètres → Apps → Accès spécial → Installer des apps inconnues → [Gestionnaire de fichiers / Chrome] → Autoriser</code><br>
+      <span class="badge">Android 13+: bouton "Installer quand même"</span></div>
+    <div class="step"><strong>Installe</strong> → <code>Installer</code> → <code>Ouvrir</code>. L'icône Tsenako apparaît.</div>
+  </div>
+
+  <div class="note"><strong>Play Protect</strong> peut afficher "App non vérifiée" → <code>Plus d'infos → Installer quand même</code>. C'est normal pour un APK debug non signé Play Store.</div>
+
+  <h2>4 — Premier lancement (onboarding)</h2>
+  <div class="card">
+    <ol style="margin:0;padding-left:18px">
+      <li><strong>Magasin</strong> → nom, devise <code>MGA</code>, langue <code>FR</code>, fuseau (ex: <code>Indian/Antananarivo</code>), seuils péremption, 1er jour semaine.</li>
+      <li><strong>Comptes caisse</strong> → Caisse principale créée auto.</li>
+      <li><strong>PIN propriétaire</strong> (optionnel, ≥4 chiffres, haché sel) `lib/features/onboarding/presentation/onboarding_screen.dart`.</li>
+      <li><strong>Demo</strong> → charge produits/lots démo ou crée 1er produit.</li>
+    </ol>
+    <p style="margin:8px 0 0;font-size:13px;color:var(--muted)">Base SQLite privée : <code>/data/data/com.tsenako.tsenako/databases/tsenako.sqlite</code> — chiffrée à l'export.</p>
+  </div>
+
+  <h2>5 — Tester les parcours</h2>
+  <div class="grid">
+    <div class="card"><strong>Vendre</strong> → onglet Vendre → <code>Ajouter produit</code> / scan → Panier → Payer (FEFO auto) `lib/features/sales/data/sale_repository.dart:21`.</div>
+    <div class="card"><strong>Réception</strong> → Plus → Réception de stock → lot + péremption <code>lib/features/receiving/presentation/receiving_screen.dart</code></div>
+    <div class="card"><strong>Inventaire</strong> → Plus → Inventaire → écart négatif = motif obligatoire `lib/features/inventory/presentation/inventory_count_screen.dart:165`</div>
+    <div class="card"><strong>Alertes</strong> → onglet Alertes → notif quotidienne 08:00 `lib/platform/notifications/notification_service.dart:50`</div>
+    <div class="card"><strong>Reporting</strong> → Plus → Marge brute → périodes/comparatif/qualité + export PDF/CSV mêmes totaux `lib/features/reports/data/profit_report_repository.dart:60`</div>
+    <div class="card"><strong>Sauvegarde</strong> → Plus → Sauvegarde → copie <code>.db.enc</code> + manifeste <code>.manifest.json</code> `{sha256, iv}` `lib/features/backup/data/backup_repository.dart:51`</div>
+  </div>
+
+  <h2>Dépannage</h2>
+  <div class="card">
+    <p><strong>Parcage bloqué ?</strong> → <code>Paramètres → Sécurité → Installer apps inconnues</code> activé pour la bonne app source.</p>
+    <p><strong>Échec install</strong> → désinstalle ancienne Tsenako → réinstalle.</p>
+    <p><strong>Perte PIN</strong> → écran PIN → <code>Oublier le PIN ?</code> (logique actuelle: réinstall).</p>
+    <p><strong>Logs</strong> → <code>wsl bash -c "adb logcat | grep Tsenako"</code></p>
+    <pre>adb install -r //wsl.localhost/Ubuntu/home/raillersing/projects/tsenako/build/app/outputs/flutter-apk/app-debug.apk
+# ou
+wsl bash -c "ls -lh /home/raillersing/projects/tsenako/build/app/outputs/flutter-apk/"</pre>
+  </div>
+
+  <h2>Désinstaller / MAJ</h2>
+  <p>MAJ = réinstalle le nouvel APK par-dessus (même <code>applicationId</code>) — la base locale est conservée. Sauvegarde avant : <code>Plus → Sauvegarde → Sauvegarder la base</code> (archive chiffrée).</p>
+
+  <footer>
+    Tuto généré 27 août 2026 — Tsenako v1.0.0 (tag <code>v1.0.0</code> <code>38555ef</code>) — <code>flutter build apk --debug</code> — <a href="https://github.com/anomalyco/opencode">Aide OpenCode</a>
+  </footer>
+</div>
+</body>
+</html>

@@ -8,6 +8,7 @@ import '../../../core/app_strings.dart';
 import '../../backup/presentation/backup_screen.dart';
 import '../../cash/presentation/cash_journal_screen.dart';
 import '../../cash/presentation/cash_session_screen.dart';
+import '../../accounting/presentation/accounting_screen.dart';
 import '../../inventory/presentation/inventory_screen.dart';
 import '../../receiving/presentation/receiving_screen.dart';
 import '../../reports/presentation/profit_report_screen.dart';
@@ -94,6 +95,13 @@ class MoreScreen extends ConsumerWidget {
             title: const Text('Sessions de caisse'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _push(context, '/cash/sessions', const CashSessionScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: const Text('Comptabilité'),
+            subtitle: const Text('Journal • Sessions • Dépenses • Fournisseurs'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/accounting', const AccountingScreen()),
           ),
           const _SectionHeader('À propos'),
           const ListTile(

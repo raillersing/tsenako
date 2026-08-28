@@ -90,6 +90,7 @@ class Products extends Table {
   IntColumn get minStockScaled => integer().withDefault(const Constant(0))();
   BoolColumn get trackExpiry => boolean().withDefault(const Constant(false))();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  TextColumn get imageUrl => text().nullable()();
   DateTimeColumn get createdAtUtc => dateTime()();
   DateTimeColumn get updatedAtUtc => dateTime()();
 
@@ -437,14 +438,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await customStatement('PRAGMA foreign_keys = ON');
-      // Idempotence : indexes uniques sur operation_id (ARCHITECTURE.md:45)
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS idx_sales_operation_id ON sales(operation_id)',
       );
@@ -454,6 +454,11 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS idx_cash_ledger_operation ON cash_ledger_entries(operation_id, source_id)',
       );
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(products, products.imageUrl);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

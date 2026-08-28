@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tsenako 2.4 — Compta + Fiche produit marge</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FCFCF9;--surface:#fff;--ink:#0A0F1E;--muted:#6B7280;--line:#EAE8E0;--accent:#0B6B4D;--accent2:#14B87A;--lime:#EAF7EF;--warn:#9A5A0A;--warnSub:#FFF7ED;--crit:#DC2626;--r:20px;--rSm:14px;--shadow:0 20px 50px rgba(10,15,30,.08);--shadowSm:0 8px 20px rgba(10,15,30,.06)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(900px 500px at 50% -10%, #EAF7EF 0%, transparent 60%), var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif}
+.hero{max-width:820px;margin:0 auto;padding:28px 16px 10px}
+.eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:'Fraunces',serif;font-size:42px;line-height:.9;letter-spacing:-.04em;margin:8px 0 8px;font-weight:900;max-width:560px}
+h1 i{background:linear-gradient(90deg,var(--accent) 0%, var(--accent2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-style:normal}
+.lead{color:var(--muted);max-width:640px;margin:0}
+.phone{max-width:390px;margin:14px auto;background:#fff;border:1px solid var(--line);border-radius:32px;overflow:hidden;box-shadow:var(--shadow);position:relative;display:flex;flex-direction:column;height:760px}
+.notch{height:22px;background:var(--ink);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 14px;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;flex-shrink:0}
+.appbar{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.84);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:700;letter-spacing:-.04em;font-size:17px;display:flex;gap:8px;align-items:center}
+.brand i{width:28px;height:28px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:'Fraunces',serif}
+.viewport{flex:1;overflow:auto}
+.screen{display:none;padding:14px}
+.screen.active{display:block}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bento .wide{grid-column:1 / -1}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadowSm)}
+.card.ink{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kpiL{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.card.ink .kpiL{color:#94A3B8}
+.kpiV{font-family:'Fraunces',serif;font-size:24px;font-weight:900;letter-spacing:-.03em}
+.delta{display:inline-flex;gap:6px;align-items:center;padding:4px 8px;border-radius:999px;font-family:'IBM Plex Mono',monospace;font-size:11px;background:var(--lime);color:var(--accent);border:1px solid #D1FAE5}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;cursor:pointer}
+.chip.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
+.row img{width:48px;height:48px;border-radius:12px;object-fit:cover;background:var(--lime);flex-shrink:0}
+.scan{display:flex;gap:10px;align-items:center;border:1.5px solid var(--ink);border-radius:16px;padding:10px 12px;background:#fff;box-shadow:0 4px 0 var(--ink)}
+.scan input{flex:1;border:0;outline:0;font-size:15px;font-weight:700}
+.sheet{margin-top:12px;border-radius:20px;background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);overflow:hidden}
+.handle{width:36px;height:4px;border-radius:999px;background:var(--line);margin:8px auto}
+.bottom{flex-shrink:0;display:flex;justify-content:space-around;padding:8px 6px 12px;border-top:1px solid var(--line);background:rgba(255,255,255,.9);backdrop-filter:blur(14px)}
+.nav{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 4px;border-radius:14px;font-size:11px;font-weight:700;color:var(--muted);cursor:pointer;position:relative}
+.nav.active{color:var(--ink)}
+.nav.active:after{content:"";position:absolute;bottom:-2px;left:30%;right:30%;height:3px;border-radius:999px;background:var(--ink)}
+.subnav{position:sticky;top:0;z-index:4;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;align-items:center;margin:-14px -14px 14px}
+.back{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer}
+.catalog{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prod{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;cursor:pointer}
+.prod img{width:100%;height:90px;object-fit:cover;background:var(--lime)}
+.prod .p{padding:8px}
+.prod .name{font-weight:700;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod .price{font-family:'Fraunces',serif;font-weight:900;font-size:13px}
+.input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:600;background:#fff}
+.input:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin:12px 0 6px}
+.marge{padding:12px;border-radius:14px;background:var(--lime);border:1px solid #D1FAE5;display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.marge b{font-family:'Fraunces',serif;font-size:20px}
+.tabs2{display:flex;gap:6px;overflow:auto;padding:8px 0}
+.tabs2 button{white-space:nowrap;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:11px;font-weight:700;cursor:pointer}
+.tabs2 button.active{background:var(--ink);color:#fff}
+.design{max-width:820px;margin:0 auto;padding:14px 16px}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="eyebrow">Tsenako 2.4 • Comptabilité + Fiche produit marge</div>
+  <h1>Épicerie <i>ultra-rapide</i></h1>
+  <p class="lead">Nouveautés: écran Compta (trésorerie/journal/dépenses) + fiche produit avec prix de revient / prix de vente / marge temps réel + photos.</p>
+</div>
+
+<div class="phone" id="phone">
+  <div class="notch"><span>◉ TSENAKO 2.4</span><span>v4 • compta</span></div>
+  <div class="appbar">
+    <div class="brand"><i>T</i> tsenako</div>
+    <div style="display:flex;gap:6px"><span style="padding:6px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:'IBM Plex Mono',monospace;font-size:10px">MGA</span><span style="padding:6px 8px;border-radius:999px;background:var(--ink);color:#fff;font-size:10px">● Live</span></div>
+  </div>
+
+  <div class="viewport" id="viewport">
+  <!-- HOME -->
+  <div id="home" class="screen active">
+    <div class="bento">
+      <div class="card ink wide"><div class="kpiL">Chiffre d'affaires — aujourd'hui</div><div class="kpiV" style="font-size:30px">Ar 1 240 000</div><div style="display:flex;gap:8px;margin-top:6px"><span class="delta">▲ +12.4% vs hier</span></div></div>
+      <div class="card"><div class="kpiL">Marge</div><div class="kpiV" style="color:var(--accent)">Ar 312k</div><div style="font-size:11px;color:var(--muted)">25.2%</div></div>
+      <div class="card"><div class="kpiL">Trésorerie</div><div class="kpiV">Ar 2.1M</div><div style="font-size:11px;color:var(--accent)">Caisse +2</div></div>
+    </div>
+    <div class="chips">
+      <button class="chip pri" onclick="go('sell')">◉ Vente</button>
+      <button class="chip" onclick="go('receiving')">+ Stock</button>
+      <button class="chip" onclick="go('accounting')">Compta</button>
+    </div>
+    <div class="list">
+      <div class="row" onclick="go('productForm')"><img src="https://picsum.photos/seed/riz1kg/80/80"><div style="flex:1"><div style="font-weight:700">Riz 1kg</div><div style="font-size:12px;color:var(--muted)">Ar 5 000 • marge 40%</div></div>›</div>
+    </div>
+  </div>
+
+  <!-- SELL -->
+  <div id="sell" class="screen">
+    <div class="scan"><span>⌖</span><input placeholder="Scanner — focus permanent" autofocus><button class="chip pri">📷</button></div>
+    <div class="catalog" id="catalog" style="margin-top:10px"></div>
+    <div class="sheet" id="cartSheet" style="display:none;margin-top:10px"><div class="handle"></div><div style="padding:0 12px 12px"><div style="display:flex;justify-content:space-between"><div style="font-weight:800">Panier • <span id="cartCount">0</span></div><div style="font-family:Fraunces,serif;font-weight:900" id="cartTotal">Ar 0</div></div><div id="cartList" class="list" style="margin-top:8px"></div><button onclick="pay()" style="margin-top:10px;width:100%;padding:14px;border-radius:16px;border:0;background:var(--ink);color:#fff;font-weight:800">Payer →</button></div></div>
+    <div id="emptyCart" style="margin-top:10px;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:12px">Panier vide — tape un produit</div>
+  </div>
+
+  <!-- STOCK -->
+  <div id="stock" class="screen">
+    <div style="display:flex;gap:8px"><input placeholder="Rechercher..." style="flex:1;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg)"><button class="chip pri" onclick="go('receiving')">+ Réception</button><button class="chip" onclick="go('productForm')">+ Produit</button></div>
+    <div class="list" style="margin-top:10px" id="stockList"></div>
+  </div>
+
+  <!-- RECEIVING -->
+  <div id="receiving" class="screen">
+    <div class="subnav"><div class="back" onclick="go('stock')">‹</div><div style="font-weight:700">Réception</div></div>
+    <div class="label">Fournisseur</div><select class="input"><option>Aucun</option><option>Sodis Mada</option></select>
+    <div style="display:flex;gap:8px"><div style="flex:1"><div class="label">N° doc</div><input class="input" placeholder="REC-012"></div><div style="flex:1"><div class="label">Date</div><input class="input" type="date" value="2024-08-27"></div></div>
+    <div id="recvLines" class="list" style="margin-top:10px"></div>
+    <button class="chip" style="margin-top:8px;width:100%;justify-content:center" onclick="addRecvLine()">+ Ajouter produit</button>
+    <button onclick="validateRecv()" style="margin-top:10px;width:100%;padding:14px;border-radius:16px;border:0;background:var(--accent);color:#fff;font-weight:800">Valider →</button>
+  </div>
+
+  <!-- PRODUCT FORM - PRIX REVIENT / VENTE / MARGE -->
+  <div id="productForm" class="screen">
+    <div class="subnav"><div class="back" onclick="go('stock')">‹</div><div style="font-weight:700">Fiche produit</div><span style="margin-left:auto;font-size:11px;color:var(--muted)">Nouveau</span></div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="width:96px;height:96px;border-radius:16px;border:1px dashed var(--line);background:var(--bg);display:grid;place-items:center;overflow:hidden;cursor:pointer" onclick="pickImage()">
+        <img id="prodImg" src="https://picsum.photos/seed/produit/160/160" style="width:100%;height:100%;object-fit:cover">
+      </div>
+      <div style="flex:1"><div class="label" style="margin-top:0">Photo (optionnel)</div><button class="chip" onclick="pickImage()">📷 Changer</button><div style="font-size:11px;color:var(--muted);margin-top:4px">JPG/PNG • carré 1:1</div></div>
+    </div>
+    <div class="label">Nom du produit</div><input class="input" id="pName" placeholder="Ex: Riz 1kg" value="Riz 1kg">
+    <div style="display:flex;gap:8px"><div style="flex:1"><div class="label">Code interne</div><input class="input" placeholder="RIZ-1KG" value="RIZ-1KG"></div><div style="flex:1"><div class="label">Code-barres</div><input class="input" placeholder="EAN 13"></div></div>
+    <div style="display:flex;gap:8px"><div style="flex:1"><div class="label">Catégorie</div><select class="input"><option>Riz</option><option>Huile</option></select></div><div style="flex:1"><div class="label">Unité</div><input class="input" value="kg"></div></div>
+    <div class="label">Prix</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--bg)">
+        <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted)">Prix de revient</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span>Ar</span><input class="input" id="cost" type="number" value="3000" oninput="calcMarge()"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">Coût lot • FEFO</div>
+      </div>
+      <div style="padding:12px;border:1px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink)">
+        <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)">Prix de vente</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span>Ar</span><input class="input" id="price" type="number" value="5000" oninput="calcMarge()"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">Prix affiché caisse</div>
+      </div>
+    </div>
+    <div class="marge" id="margeBox">
+      <div>
+        <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--accent)">Marge</div>
+        <div style="font-size:11px;color:var(--muted)">(vente - revient) / vente</div>
+      </div>
+      <div style="text-align:right">
+        <div id="margePct" style="font-family:Fraunces,serif;font-size:22px;font-weight:900;color:var(--accent)">40.0%</div>
+        <div id="margeVal" style="font-family:'IBM Plex Mono',monospace;font-size:11px">Ar 2 000</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <label style="flex:1;display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff"><input type="checkbox" id="trackExpiry"> Péremption</label>
+      <label style="flex:1;display:flex;gap:8px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff"><input type="checkbox"> Archiver</label>
+    </div>
+    <button onclick="saveProduct()" style="margin-top:12px;width:100%;padding:14px;border-radius:16px;border:0;background:var(--ink);color:#fff;font-weight:800">Enregistrer →</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center">Codes-barres multiples • Quantité échelle 1000</div>
+  </div>
+
+  <!-- ACCOUNTING - COMPTABILITE -->
+  <div id="accounting" class="screen">
+    <div class="subnav"><div class="back" onclick="go('home')">‹</div><div style="font-weight:700">Comptabilité</div><span style="margin-left:auto;font-size:11px;color:var(--muted)">Non certifié</span></div>
+    <div class="bento">
+      <div class="card ink wide">
+        <div class="kpiL">Trésorerie totale</div><div class="kpiV" style="font-size:28px">Ar 2 140 000</div>
+        <div style="display:flex;gap:6px;margin-top:8px"><span style="padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.12);font-family:'IBM Plex Mono',monospace;font-size:11px">Caisse 1: 1.4M</span><span style="padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.12);font-family:'IBM Plex Mono',monospace;font-size:11px">Caisse 2: 740k</span></div>
+      </div>
+      <div class="card"><div class="kpiL">Journal</div><div class="kpiV" style="font-size:18px">+Ar 120k</div><div style="font-size:11px;color:var(--muted)">Aujourd'hui</div></div>
+      <div class="card"><div class="kpiL">Dépenses</div><div class="kpiV" style="font-size:18px;color:var(--crit)">Ar 45k</div><div style="font-size:11px;color:var(--muted)">3 catégories</div></div>
+    </div>
+    <div class="tabs2">
+      <button class="active" onclick="accTab('journal')">Journal</button>
+      <button onclick="accTab('sessions')">Sessions</button>
+      <button onclick="accTab('depenses')">Dépenses</button>
+      <button onclick="accTab('fournisseurs')">Fournisseurs</button>
+    </div>
+    <div id="acc-journal" class="list">
+      <div class="row"><div style="width:36px;height:36px;border-radius:10px;background:var(--lime);display:grid;place-items:center">↑</div><div style="flex:1"><div style="font-weight:700">Vente V-8A3F • Caisse 1</div><div style="font-size:12px;color:var(--muted)">27/08 10:32 • Ar 26 000</div></div><div style="font-weight:700;color:var(--accent)">+26k</div></div>
+      <div class="row"><div style="width:36px;height:36px;border-radius:10px;background:var(--warnSub);display:grid;place-items:center">↓</div><div style="flex:1"><div style="font-weight:700">Paiement Sodis • Caisse 1</div><div style="font-size:12px;color:var(--muted)">26/08 • Ar 120 000</div></div><div style="font-weight:700;color:var(--crit)">-120k</div></div>
+      <div class="row"><div style="width:36px;height:36px;border-radius:10px;background:var(--bg);display:grid;place-items:center">↔</div><div style="flex:1"><div style="font-weight:700">Transfert C1 → C2</div><div style="font-size:12px;color:var(--muted)">25/08 • Ar 200 000</div></div><div style="font-weight:700">200k</div></div>
+    </div>
+    <div id="acc-sessions" class="list" style="display:none">
+      <div class="row"><div style="flex:1"><div style="font-weight:700">Caisse 1 — Ouverte</div><div style="font-size:12px;color:var(--muted)">Ouverte 27/08 07:00 • Attendu Ar 1 380 000</div></div><span style="padding:6px 8px;border-radius:999px;background:var(--lime);color:var(--accent);font-size:11px">Ouverte</span></div>
+      <div class="row"><div style="flex:1"><div style="font-weight:700">Caisse 1 — Clôturée</div><div style="font-size:12px;color:var(--muted)">26/08 • Écart -500 Ar</div></div><span style="padding:6px 8px;border-radius:999px;background:var(--line);font-size:11px">Clôturée</span></div>
+    </div>
+    <div id="acc-depenses" class="list" style="display:none">
+      <div class="row"><div style="flex:1"><div style="font-weight:700">Électricité Jirama</div><div style="font-size:12px;color:var(--muted)">25/08 • Ar 35 000 • Loyer</div></div><div style="font-weight:700;color:var(--crit)">-35k</div></div>
+      <button class="chip" style="margin-top:8px;width:100%;justify-content:center">+ Nouvelle dépense</button>
+    </div>
+    <div id="acc-fournisseurs" class="list" style="display:none">
+      <div class="row"><div style="flex:1"><div style="font-weight:700">Sodis Mada</div><div style="font-size:12px;color:var(--muted)">Dû Ar 240 000 • 2 réceptions</div></div><button class="chip pri" style="padding:6px 10px">Payer</button></div>
+    </div>
+    <div style="margin-top:10px;padding:10px;border-radius:12px;background:var(--lime);border:1px solid #D1FAE5;font-size:12px"><strong>Qualité:</strong> couverture coûts 92% • Dernier inventaire 12/08 • Rapprochement caisse écart 500 Ar</div>
+  </div>
+
+  </div>
+
+  <div class="bottom">
+    <div class="nav active" onclick="go('home')"><span>⌂</span>Accueil</div>
+    <div class="nav" onclick="go('sell')"><span>◉</span>Vendre</div>
+    <div class="nav" onclick="go('stock')"><span>▦</span>Stock</div>
+    <div class="nav" onclick="go('alerts')"><span>◐</span>Alertes</div>
+    <div class="nav" onclick="go('more')"><span>⋯</span>Plus</div>
+  </div>
+</div>
+
+<div class="design">
+  <h3 style="font-family:Fraunces,serif">Handoff dev</h3>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+    <div class="card"><strong>Fiche</strong><br><span style="font-size:12px;color:var(--muted)">Champs: name, internalCode, barcode, unit, scale, salePriceMinor / unitCostMinor → marge (vente-revient)/vente • imageUrl 96×96</span></div>
+    <div class="card"><strong>Compta</strong><br><span style="font-size:12px;color:var(--muted)">4 tabs Journal/Sessions/Dépenses/Fournisseurs + totaux trésorerie • non certifié</span></div>
+  </div>
+  <p style="text-align:center;color:var(--muted);font-size:12px;margin:14px 0">v4 • <code>docs/UX_PROTOTYPE.html</code> • #productForm #accounting • swipe</p>
+</div>
+
+<script>
+const products=[
+  {id:'p1', name:'Riz 1kg', price:5000, stock:'12,40 kg', img:'https://picsum.photos/seed/riz1kg/160/160'},
+  {id:'p2', name:'Huile 1L', price:3000, stock:'0 kg', img:'https://picsum.photos/seed/huile1l/160/160'},
+  {id:'p3', name:'Sucre 500g', price:2400, stock:'8 kg', img:'https://picsum.photos/seed/sucre/160/160'},
+  {id:'p4', name:'Savon 200g', price:2000, stock:'24 pc', img:'https://picsum.photos/seed/savon/160/160'},
+];
+let cart={};
+function renderCatalog(){
+  document.getElementById('catalog').innerHTML=products.map(p=>`
+    <div class="prod" onclick="addToCart('${p.id}')">
+      <img src="${p.img}" loading="lazy"><div class="p"><div class="name">${p.name}</div><div class="price">Ar ${p.price.toLocaleString('fr')}</div><div style="font-size:11px;color:var(--muted)">${p.stock}</div></div>
+    </div>`).join('');
+  document.getElementById('stockList').innerHTML=products.map(p=>`
+    <div class="row" onclick="openProduct('${p.id}')"><img src="${p.img}"><div style="flex:1"><div style="font-weight:800">${p.name}</div><div style="font-size:12px">Ar ${p.price} • ${p.stock}</div></div>›</div>
+  `).join('');
+}
+function addToCart(id){cart[id]=(cart[id]||0)+1;renderCart();document.getElementById('cartSheet').style.display='block';document.getElementById('emptyCart').style.display='none';if(navigator.vibrate) navigator.vibrate(20);}
+function renderCart(){
+  const entries=Object.entries(cart);
+  let total=0;
+  document.getElementById('cartList').innerHTML=entries.map(([id,qty])=>{
+    const p=products.find(x=>x.id===id);const line=p.price*qty;total+=line;
+    return `<div class="row"><img src="${p.img}" style="width:40px;height:40px"><div style="flex:1"><div style="font-weight:700">${p.name} × ${qty}</div></div><div style="display:flex;gap:6px"><button class="chip" onclick="chg('${id}',-1)">−</button><span>${qty}</span><button class="chip" onclick="chg('${id}',1)">+</button></div></div>`;
+  }).join('');
+  document.getElementById('cartCount').textContent=entries.reduce((s,[,q])=>s+q,0);
+  document.getElementById('cartTotal').textContent='Ar '+total.toLocaleString('fr');
+  if(entries.length===0){document.getElementById('cartSheet').style.display='none';document.getElementById('emptyCart').style.display='block';}
+}
+function chg(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0) delete cart[id];renderCart();}
+function pay(){if(Object.keys(cart).length===0) return;alert('Vente Ar '+document.getElementById('cartTotal').textContent);cart={};renderCart();}
+let recvLines=[];
+function addRecvLine(){const p=products[Math.floor(Math.random()*products.length)];recvLines.push({prod:p,qty:2,cost:p.price});renderRecv();}
+function renderRecv(){document.getElementById('recvLines').innerHTML=recvLines.map((l,i)=>`<div class="row"><img src="${l.prod.img}" style="width:40px;height:40px"><div style="flex:1"><div style="font-weight:700">${l.prod.name}</div><div style="display:flex;gap:6px;margin-top:6px"><input class="input" value="${l.qty}" style="flex:1"><input class="input" value="${l.cost}" style="flex:1"></div></div><button class="chip" onclick="recvLines.splice(${i},1);renderRecv()">✕</button></div>`).join('')||'<div style="padding:12px;text-align:center;color:var(--muted);font-size:12px;border:1px dashed var(--line);border-radius:12px">Aucune ligne</div>';}
+function validateRecv(){if(recvLines.length===0) return alert('Ajoute un produit');alert('Réception validée');recvLines=[];renderRecv();}
+function openProduct(id){
+  const p=products.find(x=>x.id===id);
+  document.getElementById('pName').value=p.name;
+  document.getElementById('cost').value=Math.round(p.price*0.6);
+  document.getElementById('price').value=p.price;
+  document.getElementById('prodImg').src=p.img;
+  calcMarge();go('productForm');
+}
+function calcMarge(){
+  const cost=parseInt(document.getElementById('cost').value)||0;
+  const price=parseInt(document.getElementById('price').value)||0;
+  const marge=price-cost;
+  const pct=price>0? (marge/price*100):0;
+  document.getElementById('margeVal').textContent='Ar '+marge.toLocaleString('fr');
+  document.getElementById('margePct').textContent=pct.toFixed(1)+'%';
+  const box=document.getElementById('margeBox');
+  box.style.background=pct<0?'var(--warnSub)':pct<20?'#FEF3C7':'var(--lime)';
+  box.style.borderColor=pct<0?'#FED7AA':pct<20?'#FDE68A':'#D1FAE5';
+  document.getElementById('margePct').style.color=pct<0?'var(--crit)':pct<20?'var(--warn)':'var(--accent)';
+}
+function pickImage(){document.getElementById('prodImg').src='https://picsum.photos/seed/'+Math.random().toString(36).slice(2)+'/160/160';}
+function saveProduct(){alert('Produit enregistré • marge '+document.getElementById('margePct').textContent);go('stock');}
+function accTab(id){
+  document.querySelectorAll('#accounting .list').forEach(e=>e.style.display='none');
+  document.getElementById('acc-'+id).style.display='flex';
+  document.querySelectorAll('.tabs2 button').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+let cur='home';
+function go(id){
+  cur=id;
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.bottom .nav').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById(id);
+  if(!el) return;
+  el.classList.add('active');
+  const m={home:0,sell:1,stock:2,alerts:3,more:4,receiving:2,productForm:2,accounting:0};
+  if(m[id]!==undefined) document.querySelectorAll('.bottom .nav')[m[id]].classList.add('active');
+  location.hash=id;
+  document.getElementById('viewport').scrollTo({top:0,behavior:'smooth'});
+  if(id==='productForm') calcMarge();
+}
+let sx=0;const vp=document.getElementById('viewport');
+vp.addEventListener('touchstart',e=>sx=e.touches[0].clientX);
+vp.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX - sx;
+  const order=['home','sell','stock','alerts','more'];
+  let i=order.indexOf(cur);
+  if(['receiving','productForm','accounting'].includes(cur)) return;
+  if(dx<-50 && i<4) go(order[i+1]);
+  if(dx>50 && i>0) go(order[i-1]);
+});
+if(location.hash){const h=location.hash.replace('#','');if(document.getElementById(h)) go(h);}
+renderCatalog();renderRecv();calcMarge();
+</script>
+</body>
+</html>

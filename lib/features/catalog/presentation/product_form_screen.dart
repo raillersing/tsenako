@@ -21,6 +21,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
   final _codeController = TextEditingController();
   final _unitController = TextEditingController();
   final _priceController = TextEditingController();
+  final _costController = TextEditingController();
+  final _imageController = TextEditingController();
 
   @override
   void initState() {
@@ -29,6 +31,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _codeController.addListener(_onCodeChanged);
     _unitController.addListener(_onUnitChanged);
     _priceController.addListener(_onPriceChanged);
+    _costController.addListener(_onCostChanged);
+    _imageController.addListener(_onImageChanged);
   }
 
   @override
@@ -37,6 +41,8 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _codeController.dispose();
     _unitController.dispose();
     _priceController.dispose();
+    _costController.dispose();
+    _imageController.dispose();
     super.dispose();
   }
 
@@ -62,6 +68,14 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     ref
         .read(productFormControllerProvider(widget.product).notifier)
         .setSalePrice(_priceController.text);
+  }
+
+  void _onCostChanged() {
+    ref.read(productFormControllerProvider(widget.product).notifier).setCostPrice(_costController.text);
+  }
+
+  void _onImageChanged() {
+    ref.read(productFormControllerProvider(widget.product).notifier).setImageUrl(_imageController.text.isEmpty ? null : _imageController.text);
   }
 
   Future<void> _save() async {
@@ -103,6 +117,27 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Image
+              if (state.imageUrl != null && state.imageUrl!.isNotEmpty)
+                Container(
+                  height: 140,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.dividerColor)),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.network(state.imageUrl!, fit: BoxFit.cover, errorBuilder: (context, error, stack) => const Icon(Icons.image, size: 40)),
+                )
+              else
+                Container(
+                  height: 100,
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.dividerColor, style: BorderStyle.solid)),
+                  child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.image_outlined, size: 32), SizedBox(height: 4), Text('Aucune image', style: TextStyle(fontSize: 12))]),
+                ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _imageController,
+                decoration: const InputDecoration(labelText: 'URL image (optionnel)', border: OutlineInputBorder(), hintText: 'https://...'),
+                enabled: !state.saving,
+              ),
+              const SizedBox(height: 16),
               TextField(
                 controller: _nameController,
                 decoration: const InputDecoration(
@@ -136,19 +171,37 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 maxLength: 20,
               ),
               const SizedBox(height: 16),
-              TextField(
-                controller: _priceController,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.productSalePriceLabel,
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9., ]')),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _costController,
+                      decoration: const InputDecoration(labelText: 'Prix de revient (Ar)', border: OutlineInputBorder(), hintText: '3000'),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9., ]'))],
+                      enabled: !state.saving,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _priceController,
+                      decoration: const InputDecoration(
+                        labelText: AppStrings.productSalePriceLabel,
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9., ]')),
+                      ],
+                      textInputAction: TextInputAction.next,
+                      enabled: !state.saving,
+                    ),
+                  ),
                 ],
-                textInputAction: TextInputAction.next,
-                enabled: !state.saving,
               ),
+              const SizedBox(height: 12),
+              _MargeCard(state: state),
               const SizedBox(height: 16),
               _CategoryDropdown(product: widget.product, state: state),
               const SizedBox(height: 16),
@@ -231,7 +284,35 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     _codeController.text = state.internalCode;
     _unitController.text = state.unit;
     _priceController.text = state.salePrice;
+    _costController.text = state.costPrice;
+    _imageController.text = state.imageUrl ?? '';
     _controllersSynced = true;
+  }
+}
+
+class _MargeCard extends StatelessWidget {
+  const _MargeCard({required this.state});
+  final ProductFormState state;
+  @override
+  Widget build(BuildContext context) {
+    final pct = state.marginPercent;
+    final val = state.marginMinor;
+    final color = pct == null ? Theme.of(context).colorScheme.onSurfaceVariant : pct < 0 ? Theme.of(context).colorScheme.error : pct < 20 ? const Color(0xFF9A5A0A) : const Color(0xFF0B6B4D);
+    final bg = pct == null ? Theme.of(context).colorScheme.surfaceContainerHighest : pct < 0 ? const Color(0xFFFEF2F2) : pct < 20 ? const Color(0xFFFFF7ED) : const Color(0xFFEAF7EF);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12), border: Border.all(color: color.withValues(alpha: 0.3))),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Marge', style: TextStyle(fontSize: 11, letterSpacing: 0.08, fontWeight: FontWeight.w700)),
+            Text(pct == null ? 'Renseigne coût et vente' : '${pct.toStringAsFixed(1)}% • Ar ${val ?? 0}', style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+          ]),
+          Icon(Icons.trending_up, color: color),
+        ],
+      ),
+    );
   }
 }
 

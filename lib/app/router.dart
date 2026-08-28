@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/alerts/presentation/alerts_screen.dart';
 import '../features/backup/presentation/backup_screen.dart';
+import '../features/accounting/presentation/accounting_screen.dart';
 import '../features/cash/presentation/cash_journal_screen.dart';
 import '../features/cash/presentation/cash_session_screen.dart';
 import '../features/catalog/presentation/categories_list_screen.dart';
@@ -41,6 +42,7 @@ GoRouter buildRouter() {
       GoRoute(path: '/backup', builder: (context, state) => const BackupScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/cash/journal', builder: (context, state) => const CashJournalScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/cash/sessions', builder: (context, state) => const CashSessionScreen(), parentNavigatorKey: _rootNavigatorKey),
+      GoRoute(path: '/accounting', builder: (context, state) => const AccountingScreen(), parentNavigatorKey: _rootNavigatorKey),
     ],
   );
 }

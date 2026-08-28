@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tsenako — Reporting Journalier / Hebdo / Mensuel / Annuel</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FCFCF9;--surface:#fff;--ink:#0A0F1E;--muted:#6B7280;--line:#EAE8E0;--accent:#0B6B4D;--lime:#EAF7EF;--r:16px;--shadow:0 12px 32px rgba(10,15,30,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',sans-serif}
+.hero{max-width:820px;margin:0 auto;padding:24px 16px}
+h1{font-family:'Fraunces',serif;font-size:34px;margin:8px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:700;cursor:pointer}
+.tab.active{background:var(--ink);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 2px 8px rgba(10,15,30,.05);margin:10px 0}
+.chart{height:120px;display:flex;gap:6px;align-items:end}
+.bar{flex:1;background:var(--line);border-radius:6px 6px 0 0;position:relative}
+.bar i{display:block;background:var(--accent);border-radius:6px 6px 0 0;position:absolute;bottom:0;left:0;right:0}
+.badge{padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-family:'IBM Plex Mono',monospace;font-size:11px}
+.phone{max-width:390px;margin:12px auto;background:#fff;border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:var(--shadow)}
+.notch{height:20px;background:var(--ink);color:#fff;display:flex;justify-content:space-between;padding:0 12px;font-family:'IBM Plex Mono',monospace;font-size:10px}
+.screen{padding:14px}
+</style>
+</head>
+<body>
+<div class="hero">
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)">Tsenako — Reporting • Les deux vues</div>
+  <h1>Journalier / Hebdo / Mensuel / Annuel</h1>
+  <p style="color:var(--muted)">Conserve le segment rapide + ajoute 4 onglets dédiés avec graph. Source: <code>lib/features/reports/presentation/profit_report_controller.dart:9</code></p>
+  <div class="tabs">
+    <button class="tab active" onclick="show('j')">Journalier</button>
+    <button class="tab" onclick="show('h')">Hebdomadaire</button>
+    <button class="tab" onclick="show('m')">Mensuel</button>
+    <button class="tab" onclick="show('a')">Annuel</button>
+  </div>
+</div>
+
+<div class="phone">
+  <div class="notch"><span>◉ REPORTING</span><span>les deux</span></div>
+  <div class="screen" id="j">
+    <div style="display:flex;gap:6px;margin-bottom:8px">
+      <span class="badge" style="background:var(--ink);color:#fff">Aujourd'hui</span><span class="badge">Hier</span><span class="badge">7j</span>
+    </div>
+    <div class="card">
+      <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700">Aujourd'hui • 27/08</div>
+      <div style="font-family:Fraunces,serif;font-size:22px;font-weight:900">Ar 1 240 000 • 25.2%</div>
+      <div style="font-size:11px;color:var(--muted)">vs hier 1 102 000 • +12.4% • Non comparable si base 0</div>
+      <div class="chart" style="margin-top:10px">
+        <div class="bar"><i style="height:30%"></i></div><div class="bar"><i style="height:55%"></i></div><div class="bar"><i style="height:80%"></i></div><div class="bar"><i style="height:100%;background:var(--accent)"></i></div><div class="bar"><i style="height:40%"></i></div><div class="bar"><i style="height:65%"></i></div><div class="bar"><i style="height:50%"></i></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted);margin-top:4px"><span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span><span>Sam</span><span>Dim</span></div>
+    </div>
+    <div class="card" style="font-size:12px">Même totaux écran = PDF = CSV + disclaimer non certifié <code>lib/features/reports/data/profit_pdf_exporter.dart:15</code></div>
+  </div>
+  <div class="screen" id="h" style="display:none">
+    <div style="display:flex;gap:6px;margin-bottom:8px"><span class="badge" style="background:var(--ink);color:#fff">Cette semaine</span><span class="badge">Semaine-1</span></div>
+    <div class="card"><div style="font-weight:700">Semaine 34 • 18-24/08</div><div style="font-family:Fraunces,serif;font-size:20px;font-weight:900">Ar 6 420 000 • 23.8%</div><div class="chart"><div class="bar"><i style="height:60%"></i></div><div class="bar"><i style="height:85%"></i></div><div class="bar"><i style="height:45%"></i></div><div class="bar"><i style="height:90%"></i></div></div></div>
+  </div>
+  <div class="screen" id="m" style="display:none">
+    <div style="display:flex;gap:6px;margin-bottom:8px"><span class="badge" style="background:var(--ink);color:#fff">Ce mois</span><span class="badge">Mois-1</span><span class="badge">12 mois</span></div>
+    <div class="card"><div style="font-weight:700">Août 2024</div><div style="font-family:Fraunces,serif;font-size:20px;font-weight:900">Ar 24 800 000 • 24.5%</div><div class="chart"><div class="bar"><i style="height:40%"></i></div><div class="bar"><i style="height:55%"></i></div><div class="bar"><i style="height:70%"></i></div><div class="bar"><i style="height:88%"></i></div></div></div>
+  </div>
+  <div class="screen" id="a" style="display:none">
+    <div style="display:flex;gap:6px;margin-bottom:8px"><span class="badge" style="background:var(--ink);color:#fff">Cette année</span><span class="badge">Année-1</span><span class="badge">Toujours</span></div>
+    <div class="card"><div style="font-weight:700">2024 • Jan-Août</div><div style="font-family:Fraunces,serif;font-size:20px;font-weight:900">Ar 182 000 000 • 24.1%</div><div class="chart"><div class="bar"><i style="height:30%"></i></div><div class="bar"><i style="height:45%"></i></div><div class="bar"><i style="height:60%"></i></div><div class="bar"><i style="height:75%"></i></div><div class="bar"><i style="height:92%"></i></div></div></div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="card">
+    <strong>Les deux vues conservées</strong><br>
+    <span style="font-size:12px;color:var(--muted)">1) Segment rapide <code>ProfitReportScreen</code> <code>SegmentedButton</code> 8 pills (Auj./Hier/Sem./Sem.-1/Mois/Mois-1/Année/Toujours) — déjà livré.<br>
+    2) + 4 onglets dédiés <code>Journalier/Hebdo/Mensuel/Annuel</code> avec graph bar 7j/4s/12m + comparatif même portion • Code: <code>lib/features/reports/presentation/profit_report_controller.dart:155</code> + <code>lib/features/reports/data/profit_report_repository.dart:60</code> + <code>buildReportCsv</code> mêmes totaux.</span>
+  </div>
+  <p style="text-align:center;color:var(--muted);font-size:12px">Fichier: <code>docs/UX_PROTOTYPE_REPORTING.html</code> • <code>docs/UX_PROTOTYPE.html#accounting</code> enrichi • <code>docs/FEATURES.html#reporting</code></p>
+</div>
+<script>
+function show(id){
+  document.querySelectorAll('.phone .screen').forEach(s=>s.style.display='none');
+  document.getElementById(id).style.display='block';
+  document.querySelectorAll('.tabs .tab').forEach(b=>b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+</script>
+</body>
+</html>

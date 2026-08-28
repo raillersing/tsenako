@@ -2496,6 +2496,17 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _imageUrlMeta = const VerificationMeta(
+    'imageUrl',
+  );
+  @override
+  late final GeneratedColumn<String> imageUrl = GeneratedColumn<String>(
+    'image_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
     'createdAtUtc',
   );
@@ -2531,6 +2542,7 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
     minStockScaled,
     trackExpiry,
     archived,
+    imageUrl,
     createdAtUtc,
     updatedAtUtc,
   ];
@@ -2636,6 +2648,12 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
+    if (data.containsKey('image_url')) {
+      context.handle(
+        _imageUrlMeta,
+        imageUrl.isAcceptableOrUnknown(data['image_url']!, _imageUrlMeta),
+      );
+    }
     if (data.containsKey('created_at_utc')) {
       context.handle(
         _createdAtUtcMeta,
@@ -2711,6 +2729,10 @@ class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
         DriftSqlType.bool,
         data['${effectivePrefix}archived'],
       )!,
+      imageUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_url'],
+      ),
       createdAtUtc: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at_utc'],
@@ -2740,6 +2762,7 @@ class Product extends DataClass implements Insertable<Product> {
   final int minStockScaled;
   final bool trackExpiry;
   final bool archived;
+  final String? imageUrl;
   final DateTime createdAtUtc;
   final DateTime updatedAtUtc;
   const Product({
@@ -2754,6 +2777,7 @@ class Product extends DataClass implements Insertable<Product> {
     required this.minStockScaled,
     required this.trackExpiry,
     required this.archived,
+    this.imageUrl,
     required this.createdAtUtc,
     required this.updatedAtUtc,
   });
@@ -2773,6 +2797,9 @@ class Product extends DataClass implements Insertable<Product> {
     map['min_stock_scaled'] = Variable<int>(minStockScaled);
     map['track_expiry'] = Variable<bool>(trackExpiry);
     map['archived'] = Variable<bool>(archived);
+    if (!nullToAbsent || imageUrl != null) {
+      map['image_url'] = Variable<String>(imageUrl);
+    }
     map['created_at_utc'] = Variable<DateTime>(createdAtUtc);
     map['updated_at_utc'] = Variable<DateTime>(updatedAtUtc);
     return map;
@@ -2793,6 +2820,9 @@ class Product extends DataClass implements Insertable<Product> {
       minStockScaled: Value(minStockScaled),
       trackExpiry: Value(trackExpiry),
       archived: Value(archived),
+      imageUrl: imageUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageUrl),
       createdAtUtc: Value(createdAtUtc),
       updatedAtUtc: Value(updatedAtUtc),
     );
@@ -2815,6 +2845,7 @@ class Product extends DataClass implements Insertable<Product> {
       minStockScaled: serializer.fromJson<int>(json['minStockScaled']),
       trackExpiry: serializer.fromJson<bool>(json['trackExpiry']),
       archived: serializer.fromJson<bool>(json['archived']),
+      imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       createdAtUtc: serializer.fromJson<DateTime>(json['createdAtUtc']),
       updatedAtUtc: serializer.fromJson<DateTime>(json['updatedAtUtc']),
     );
@@ -2834,6 +2865,7 @@ class Product extends DataClass implements Insertable<Product> {
       'minStockScaled': serializer.toJson<int>(minStockScaled),
       'trackExpiry': serializer.toJson<bool>(trackExpiry),
       'archived': serializer.toJson<bool>(archived),
+      'imageUrl': serializer.toJson<String?>(imageUrl),
       'createdAtUtc': serializer.toJson<DateTime>(createdAtUtc),
       'updatedAtUtc': serializer.toJson<DateTime>(updatedAtUtc),
     };
@@ -2851,6 +2883,7 @@ class Product extends DataClass implements Insertable<Product> {
     int? minStockScaled,
     bool? trackExpiry,
     bool? archived,
+    Value<String?> imageUrl = const Value.absent(),
     DateTime? createdAtUtc,
     DateTime? updatedAtUtc,
   }) => Product(
@@ -2865,6 +2898,7 @@ class Product extends DataClass implements Insertable<Product> {
     minStockScaled: minStockScaled ?? this.minStockScaled,
     trackExpiry: trackExpiry ?? this.trackExpiry,
     archived: archived ?? this.archived,
+    imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     createdAtUtc: createdAtUtc ?? this.createdAtUtc,
     updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
   );
@@ -2893,6 +2927,7 @@ class Product extends DataClass implements Insertable<Product> {
           ? data.trackExpiry.value
           : this.trackExpiry,
       archived: data.archived.present ? data.archived.value : this.archived,
+      imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
       createdAtUtc: data.createdAtUtc.present
           ? data.createdAtUtc.value
           : this.createdAtUtc,
@@ -2916,6 +2951,7 @@ class Product extends DataClass implements Insertable<Product> {
           ..write('minStockScaled: $minStockScaled, ')
           ..write('trackExpiry: $trackExpiry, ')
           ..write('archived: $archived, ')
+          ..write('imageUrl: $imageUrl, ')
           ..write('createdAtUtc: $createdAtUtc, ')
           ..write('updatedAtUtc: $updatedAtUtc')
           ..write(')'))
@@ -2935,6 +2971,7 @@ class Product extends DataClass implements Insertable<Product> {
     minStockScaled,
     trackExpiry,
     archived,
+    imageUrl,
     createdAtUtc,
     updatedAtUtc,
   );
@@ -2953,6 +2990,7 @@ class Product extends DataClass implements Insertable<Product> {
           other.minStockScaled == this.minStockScaled &&
           other.trackExpiry == this.trackExpiry &&
           other.archived == this.archived &&
+          other.imageUrl == this.imageUrl &&
           other.createdAtUtc == this.createdAtUtc &&
           other.updatedAtUtc == this.updatedAtUtc);
 }
@@ -2969,6 +3007,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
   final Value<int> minStockScaled;
   final Value<bool> trackExpiry;
   final Value<bool> archived;
+  final Value<String?> imageUrl;
   final Value<DateTime> createdAtUtc;
   final Value<DateTime> updatedAtUtc;
   final Value<int> rowid;
@@ -2984,6 +3023,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.minStockScaled = const Value.absent(),
     this.trackExpiry = const Value.absent(),
     this.archived = const Value.absent(),
+    this.imageUrl = const Value.absent(),
     this.createdAtUtc = const Value.absent(),
     this.updatedAtUtc = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3000,6 +3040,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     this.minStockScaled = const Value.absent(),
     this.trackExpiry = const Value.absent(),
     this.archived = const Value.absent(),
+    this.imageUrl = const Value.absent(),
     required DateTime createdAtUtc,
     required DateTime updatedAtUtc,
     this.rowid = const Value.absent(),
@@ -3023,6 +3064,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Expression<int>? minStockScaled,
     Expression<bool>? trackExpiry,
     Expression<bool>? archived,
+    Expression<String>? imageUrl,
     Expression<DateTime>? createdAtUtc,
     Expression<DateTime>? updatedAtUtc,
     Expression<int>? rowid,
@@ -3039,6 +3081,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       if (minStockScaled != null) 'min_stock_scaled': minStockScaled,
       if (trackExpiry != null) 'track_expiry': trackExpiry,
       if (archived != null) 'archived': archived,
+      if (imageUrl != null) 'image_url': imageUrl,
       if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
       if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
       if (rowid != null) 'rowid': rowid,
@@ -3057,6 +3100,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     Value<int>? minStockScaled,
     Value<bool>? trackExpiry,
     Value<bool>? archived,
+    Value<String?>? imageUrl,
     Value<DateTime>? createdAtUtc,
     Value<DateTime>? updatedAtUtc,
     Value<int>? rowid,
@@ -3073,6 +3117,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
       minStockScaled: minStockScaled ?? this.minStockScaled,
       trackExpiry: trackExpiry ?? this.trackExpiry,
       archived: archived ?? this.archived,
+      imageUrl: imageUrl ?? this.imageUrl,
       createdAtUtc: createdAtUtc ?? this.createdAtUtc,
       updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
       rowid: rowid ?? this.rowid,
@@ -3115,6 +3160,9 @@ class ProductsCompanion extends UpdateCompanion<Product> {
     if (archived.present) {
       map['archived'] = Variable<bool>(archived.value);
     }
+    if (imageUrl.present) {
+      map['image_url'] = Variable<String>(imageUrl.value);
+    }
     if (createdAtUtc.present) {
       map['created_at_utc'] = Variable<DateTime>(createdAtUtc.value);
     }
@@ -3141,6 +3189,7 @@ class ProductsCompanion extends UpdateCompanion<Product> {
           ..write('minStockScaled: $minStockScaled, ')
           ..write('trackExpiry: $trackExpiry, ')
           ..write('archived: $archived, ')
+          ..write('imageUrl: $imageUrl, ')
           ..write('createdAtUtc: $createdAtUtc, ')
           ..write('updatedAtUtc: $updatedAtUtc, ')
           ..write('rowid: $rowid')
@@ -17958,6 +18007,7 @@ typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
   Value<int> minStockScaled,
   Value<bool> trackExpiry,
   Value<bool> archived,
+  Value<String?> imageUrl,
   required DateTime createdAtUtc,
   required DateTime updatedAtUtc,
   Value<int> rowid,
@@ -17974,6 +18024,7 @@ typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
   Value<int> minStockScaled,
   Value<bool> trackExpiry,
   Value<bool> archived,
+  Value<String?> imageUrl,
   Value<DateTime> createdAtUtc,
   Value<DateTime> updatedAtUtc,
   Value<int> rowid,
@@ -18188,6 +18239,11 @@ class $$ProductsTableFilterComposer
 
   ColumnFilters<bool> get archived => $composableBuilder(
     column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imageUrl => $composableBuilder(
+    column: $table.imageUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18452,6 +18508,11 @@ class $$ProductsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get imageUrl => $composableBuilder(
+    column: $table.imageUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAtUtc => $composableBuilder(
     column: $table.createdAtUtc,
     builder: (column) => ColumnOrderings(column),
@@ -18554,6 +18615,9 @@ class $$ProductsTableAnnotationComposer
 
   GeneratedColumn<bool> get archived =>
       $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<String> get imageUrl =>
+      $composableBuilder(column: $table.imageUrl, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAtUtc => $composableBuilder(
     column: $table.createdAtUtc,
@@ -18812,6 +18876,7 @@ class $$ProductsTableTableManager
                 Value<int> minStockScaled = const Value.absent(),
                 Value<bool> trackExpiry = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<String?> imageUrl = const Value.absent(),
                 Value<DateTime> createdAtUtc = const Value.absent(),
                 Value<DateTime> updatedAtUtc = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -18827,6 +18892,7 @@ class $$ProductsTableTableManager
                 minStockScaled: minStockScaled,
                 trackExpiry: trackExpiry,
                 archived: archived,
+                imageUrl: imageUrl,
                 createdAtUtc: createdAtUtc,
                 updatedAtUtc: updatedAtUtc,
                 rowid: rowid,
@@ -18844,6 +18910,7 @@ class $$ProductsTableTableManager
                 Value<int> minStockScaled = const Value.absent(),
                 Value<bool> trackExpiry = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<String?> imageUrl = const Value.absent(),
                 required DateTime createdAtUtc,
                 required DateTime updatedAtUtc,
                 Value<int> rowid = const Value.absent(),
@@ -18859,6 +18926,7 @@ class $$ProductsTableTableManager
                 minStockScaled: minStockScaled,
                 trackExpiry: trackExpiry,
                 archived: archived,
+                imageUrl: imageUrl,
                 createdAtUtc: createdAtUtc,
                 updatedAtUtc: updatedAtUtc,
                 rowid: rowid,

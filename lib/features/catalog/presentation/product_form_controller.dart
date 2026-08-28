@@ -12,6 +12,8 @@ class ProductFormState {
     this.internalCode = '',
     this.unit = '',
     this.salePrice = '',
+    this.costPrice = '',
+    this.imageUrl,
     this.categoryId,
     this.quantityScale = 1000,
     this.trackExpiry = false,
@@ -25,6 +27,8 @@ class ProductFormState {
   final String internalCode;
   final String unit;
   final String salePrice;
+  final String costPrice;
+  final String? imageUrl;
   final String? categoryId;
   final int quantityScale;
   final bool trackExpiry;
@@ -38,6 +42,8 @@ class ProductFormState {
     String? internalCode,
     String? unit,
     String? salePrice,
+    String? costPrice,
+    String? imageUrl,
     String? categoryId,
     int? quantityScale,
     bool? trackExpiry,
@@ -51,6 +57,8 @@ class ProductFormState {
       internalCode: internalCode ?? this.internalCode,
       unit: unit ?? this.unit,
       salePrice: salePrice ?? this.salePrice,
+      costPrice: costPrice ?? this.costPrice,
+      imageUrl: imageUrl ?? this.imageUrl,
       categoryId: categoryId ?? this.categoryId,
       quantityScale: quantityScale ?? this.quantityScale,
       trackExpiry: trackExpiry ?? this.trackExpiry,
@@ -75,6 +83,28 @@ class ProductFormState {
     if (value == null || value < 0) return null;
     return value.round();
   }
+
+  int? get _costMinor {
+    final cleaned = costPrice.replaceAll(' ', '').replaceAll(',', '.');
+    if (cleaned.isEmpty) return null;
+    final value = double.tryParse(cleaned);
+    if (value == null || value < 0) return null;
+    return value.round();
+  }
+
+  int? get marginMinor {
+    final sale = _priceMinor;
+    final cost = _costMinor;
+    if (sale == null || cost == null) return null;
+    return sale - cost;
+  }
+
+  double? get marginPercent {
+    final sale = _priceMinor;
+    final m = marginMinor;
+    if (sale == null || m == null || sale == 0) return null;
+    return (m / sale) * 100;
+  }
 }
 
 /// Controller du formulaire produit.
@@ -98,6 +128,8 @@ class ProductFormController extends StateNotifier<ProductFormState> {
         internalCode: p.internalCode,
         unit: p.unit,
         salePrice: p.salePriceMinor.toString(),
+        costPrice: '',
+        imageUrl: p.imageUrl,
         categoryId: p.categoryId,
         quantityScale: p.quantityScale,
         trackExpiry: p.trackExpiry,
@@ -122,6 +154,14 @@ class ProductFormController extends StateNotifier<ProductFormState> {
 
   void setSalePrice(String value) {
     state = state.copyWith(salePrice: value, error: null);
+  }
+
+  void setCostPrice(String value) {
+    state = state.copyWith(costPrice: value, error: null);
+  }
+
+  void setImageUrl(String? value) {
+    state = state.copyWith(imageUrl: value, error: null);
   }
 
   void setCategory(String? value) {
@@ -156,6 +196,7 @@ class ProductFormController extends StateNotifier<ProductFormState> {
       quantityScale: state.quantityScale,
       minStockScaled: 0,
       trackExpiry: state.trackExpiry,
+      imageUrl: state.imageUrl,
     );
 
     final AppResult<Product, ProductError> result;
