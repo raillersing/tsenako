@@ -127,8 +127,24 @@ class _BentoGrid extends StatelessWidget {
   }
 }
 
-class _HeroScanCard extends StatelessWidget {
+class _HeroScanCard extends StatefulWidget {
   const _HeroScanCard();
+  @override
+  State<_HeroScanCard> createState() => _HeroScanCardState();
+}
+
+class _HeroScanCardState extends State<_HeroScanCard> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  late final Animation<double> _pulse;
+  @override
+  void initState() {
+    super.initState();
+    _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1600));
+    _pulse = Tween<double>(begin: 0.92, end: 1.08).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
+    _c.forward();
+  }
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     return InkWell(
@@ -137,17 +153,17 @@ class _HeroScanCard extends StatelessWidget {
       child: Container(
         height: 148,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: const Color(0xFFEAE8E0)),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 24, offset: const Offset(0, 8))],
-        ),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFEAE8E0)), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 24, offset: const Offset(0, 8))]),
         child: Stack(children: [
           Positioned.fill(child: CustomPaint(painter: _HashPainter(color: const Color(0xFFEAE8E0).withValues(alpha: 0.6)))),
+          // shutter corners
+          Positioned(top: 0, left: 0, child: Container(width: 18, height: 18, decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFF0A0F1E), width: 2), top: BorderSide(color: Color(0xFF0A0F1E), width: 2))))),
+          Positioned(top: 0, right: 0, child: Container(width: 18, height: 18, decoration: const BoxDecoration(border: Border(right: BorderSide(color: Color(0xFF0A0F1E), width: 2), top: BorderSide(color: Color(0xFF0A0F1E), width: 2))))),
+          Positioned(bottom: 0, left: 0, child: Container(width: 18, height: 18, decoration: const BoxDecoration(border: Border(left: BorderSide(color: Color(0xFF0A0F1E), width: 2), bottom: BorderSide(color: Color(0xFF0A0F1E), width: 2))))),
+          Positioned(bottom: 0, right: 0, child: Container(width: 18, height: 18, decoration: const BoxDecoration(border: Border(right: BorderSide(color: Color(0xFF0A0F1E), width: 2), bottom: BorderSide(color: Color(0xFF0A0F1E), width: 2))))),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFF0A0F1E), shape: BoxShape.circle), child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 18)),
+              AnimatedBuilder(animation: _pulse, builder: (_, child) => Transform.scale(scale: _pulse.value, child: child), child: Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFF0A0F1E), shape: BoxShape.circle), child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 18))),
               const SizedBox(width: 8),
               Expanded(child: Text('Scanner', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900))),
             ]),

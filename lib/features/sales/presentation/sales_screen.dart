@@ -45,10 +45,7 @@ class SalesScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Stack(alignment: Alignment.center, children: [
-                Container(width: 96, height: 96, decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12))),
-                Container(width: 72, height: 72, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0A0F1E)), child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 32)),
-              ]),
+              const _PulseSalesIcon(),
               const SizedBox(height: 16),
               Text(AppStrings.cartEmptyTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
@@ -270,6 +267,30 @@ class _CartLineTile extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+class _PulseSalesIcon extends StatefulWidget {
+  const _PulseSalesIcon();
+  @override
+  State<_PulseSalesIcon> createState() => _PulseSalesIconState();
+}
+
+class _PulseSalesIconState extends State<_PulseSalesIcon> with SingleTickerProviderStateMixin {
+  late final AnimationController _c;
+  @override
+  void initState() { super.initState(); _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..forward(); }
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(animation: _c, builder: (context, _) {
+      final s = 0.95 + _c.value * 0.1;
+      return Stack(alignment: Alignment.center, children: [
+        Transform.scale(scale: s, child: Container(width: 96, height: 96, decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12)))),
+        Container(width: 72, height: 72, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFF0A0F1E)), child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 32)),
+      ]);
+    });
   }
 }
 
