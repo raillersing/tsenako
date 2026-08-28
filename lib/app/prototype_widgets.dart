@@ -28,8 +28,8 @@ class ProtoNotch extends StatelessWidget {
       color: ProtoColors.ink,
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text('◉ TSENAKO 2.4', style: GoogleFonts.ibmPlexMono(textStyle: const TextStyle(color: Colors.white, fontSize: 10, letterSpacing: 1.2))),
-        Text('v4 • compta', style: GoogleFonts.ibmPlexMono(textStyle: const TextStyle(color: Colors.white, fontSize: 10, letterSpacing: 1.2))),
+        Text('◉ TSENAKO 2.9.1', style: GoogleFonts.ibmPlexMono(textStyle: const TextStyle(color: Colors.white, fontSize: 10, letterSpacing: 1.2))),
+        Text('v2.9.1 • impeccable', style: GoogleFonts.ibmPlexMono(textStyle: const TextStyle(color: Colors.white, fontSize: 10, letterSpacing: 1.2))),
       ]),
     );
   }

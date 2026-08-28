@@ -107,7 +107,7 @@ class MoreScreen extends ConsumerWidget {
           const ListTile(
             leading: Icon(Icons.info_outline),
             title: Text('Tsenako'),
-            subtitle: Text('Gestion de mini-marché, version 1.0.0'),
+            subtitle: Text('Gestion de mini-marché, version 2.9.1+8'),
           ),
         ],
       ),
