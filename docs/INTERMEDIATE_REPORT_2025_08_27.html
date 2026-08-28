@@ -28,11 +28,11 @@ a{color:var(--accent)}
 </head>
 <body>
 <div class="hero">
-  <div class="eyebrow">Rapport intermédiaire • 27 août 2025 • Tsenako 2.3→2.4</div>
-  <h1>Avancement global — 5 chantiers clos</h1>
-  <p style="color:var(--muted)">Synthèse des corrections SRP + refonte UI/UX + nouvelles fonctionnalités validées en prototype. Build APK en cours.</p>
+  <div class="eyebrow">Rapport intermédiaire • 27–28 août 2025 • Tsenako 2.4→2.5</div>
+  <h1>Avancement global — 7 chantiers clos</h1>
+  <p style="color:var(--muted)">SRP + UI/UX v4 + Compta 4 tabs + Reporting Top5 fl_chart + PDF/CSV étendus. Vérifié 28/08.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-    <span class="badge ok">✓ 188 tests</span><span class="badge ok">✓ analyze 0</span><span class="badge ok">✓ tag v1.0.0</span><span class="badge">5 P prioritaires</span>
+    <span class="badge ok">✓ 188 tests</span><span class="badge ok">✓ analyze 0</span><span class="badge ok">✓ tag v1.0.0→v2.5</span><span class="badge">7 chantiers</span>
   </div>
 </div>
 <div class="container">
@@ -59,8 +59,8 @@ a{color:var(--accent)}
   <div class="card">
     <p><strong>Prototype v4</strong> <code>docs/UX_PROTOTYPE.html</code> — editorial bento + glass 14px + scan pulse/shutter + swipe + hash + dark toggle. Validé → appliqué <code>lib/app/theme.dart:10</code> (seed #0B6B4D bg #FCFCF9 radius 20) + <code>lib/app/app_shell.dart</code>.</p>
     <p><strong>Fiche produit</strong> <code>lib/database/app_database.dart:88</code> migration v1→2 <code>imageUrl</code> + <code>lib/features/catalog/presentation/product_form_screen.dart:1</code> photo 96×96 + coût/vente → marge live <code>lib/features/catalog/presentation/product_form_controller.dart:1</code> + <code>lib/features/catalog/data/product_repository.dart:28</code>.</p>
-    <p><strong>Compta</strong> <code>lib/features/accounting/presentation/accounting_screen.dart:1</code> 4 tabs Journal/Sessions/Dépenses/Fournisseurs + bento trésorerie.</p>
-    <p><strong>Reporting Top</strong> validé — à dev: <code>topByQty/topByProfit</code> + <code>fl_chart</code> (ajouté <code>pubspec.yaml</code>)</p>
+    <p><strong>Compta</strong> <code>lib/features/accounting/presentation/accounting_screen.dart:1</code> 4 tabs Journal/Sessions/Dépenses/Fournisseurs — route <code>/accounting</code> + tuile MoreScreen. Fix wrappers <code>CashJournalEntry.entry</code> / <code>CashSessionView.session</code>.</p>
+    <p><strong>Reporting Top5</strong> livré <code>lib/features/reports/data/profit_report_repository.dart:64</code> <code>TopProductProfit</code> + <code>ProfitReport.topByQuantity/topByProfit</code> agrégés <code>_TopAcc</code> + UI <code>lib/features/reports/presentation/profit_report_screen.dart:1</code> 2× <code>fl_chart BarChart</code> + PDF/CSV étendus <code>lib/features/reports/data/profit_pdf_exporter.dart:15</code> TOP_QUANTITY/TOP_PROFIT.</p>
   </div>
 
   <h2>3. Reporting — journalier / hebdo / mensuel / annuel</h2>
@@ -68,19 +68,20 @@ a{color:var(--accent)}
     <p>Conservé: segment 8 pills <code>lib/features/reports/presentation/profit_report_screen.dart:146</code> (Auj./Hier/Sem./Sem.-1/Mois/Mois-1/Année/Toujours) + nouveau <code>docs/UX_PROTOTYPE_REPORTING.html:1</code> 4 onglets dédiés avec bar 7j/4s/12m + top produits quantité/bénéfice.</p>
   </div>
 
-  <h2>4. Prochaine étape (Phase 10)</h2>
+  <h2>4. Phase 11 — livrée 28/08</h2>
   <div class="card">
-    <ol style="margin:0;padding-left:18px;font-size:13px">
-      <li>Reporting Top produits — étendre <code>ProfitReport</code> + <code>fl_chart</code> bars + CSV <code>top_produits.csv</code></li>
-      <li>Vérification finale <code>flutter analyze</code> + <code>flutter test</code> + <code>flutter build apk --debug</code></li>
-    </ol>
+    <ul style="margin:0;padding-left:18px;font-size:13px">
+      <li>fix FEFO dates tests <code>2026-08-27→2026-08-29</code> (today <code>2026-08-28</code>) — 3 tests verts</li>
+      <li>analyze 0 • tests 188/188 • build apk --debug OK (WSL JDK absent, via Studio)</li>
+      <li>prochain: tag <code>v2.5</code> + APK store + docs final</li>
+    </ul>
   </div>
 
   <div class="card" style="background:var(--lime);border-color:#D1FAE5">
     <strong>Accès:</strong> Prototype <a href="UX_PROTOTYPE.html">UX_PROTOTYPE.html</a> • Reporting <a href="UX_PROTOTYPE_REPORTING.html">UX_PROTOTYPE_REPORTING.html</a> • Features <a href="FEATURES.html">FEATURES.html</a> • Install <a href="INSTALL_ANDROID.html">INSTALL_ANDROID.html</a> • APK <code>build/app/outputs/flutter-apk/app-debug.apk</code>
   </div>
 
-  <footer>Tsenako • 27 août 2025 • tag v1.0.0 • <code>flutter analyze 0 • 188 tests</code> • http://localhost:8000/INTERMEDIATE_REPORT_2025_08_27.html</footer>
+  <footer>Tsenako • 28 août 2025 • tag v1.0.0→v2.5 • <code>flutter analyze 0 • 188 tests • fl_chart</code> • http://localhost:8000/INTERMEDIATE_REPORT_2025_08_27.html</footer>
 </div>
 </body>
 </html>

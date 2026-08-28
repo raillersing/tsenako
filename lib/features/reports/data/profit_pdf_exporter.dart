@@ -38,6 +38,18 @@ String buildReportCsv(ProfitReport report) {
   buffer.writeln(
     'DISCLAIMER,Outil de pilotage interne — non certifie fiscalement/comptablement.',
   );
+  if (report.topByQuantity.isNotEmpty) {
+    buffer.writeln('TOP_QUANTITY,product_name,quantity,unit,revenue,cogs,profit');
+    for (final p in report.topByQuantity) {
+      buffer.writeln('${p.productName},${p.quantityScaled},${p.quantityScale},${p.unit},${p.revenue},${p.cogs},${p.profit}');
+    }
+  }
+  if (report.topByProfit.isNotEmpty) {
+    buffer.writeln('TOP_PROFIT,product_name,quantity,revenue,cogs,profit,unit');
+    for (final p in report.topByProfit) {
+      buffer.writeln('${p.productName},${p.quantityScaled},${p.revenue},${p.cogs},${p.profit},${p.unit}');
+    }
+  }
   return buffer.toString();
 }
 
@@ -192,6 +204,18 @@ class ProfitPdfExporter {
             pw.SizedBox(height: 8),
             _tableHeader(label),
             for (final sale in report.sales) _saleRow(sale),
+            if (report.topByQuantity.isNotEmpty) ...[
+              pw.SizedBox(height: 16),
+              pw.Text('Top 5 quantite vendue', style: section),
+              pw.SizedBox(height: 4),
+              for (final p in report.topByQuantity) pw.Text('${p.productName} — ${(p.quantityScaled / p.quantityScale).toStringAsFixed(1)} ${p.unit} • ${_formatMoney(p.revenue)}', style: const pw.TextStyle(fontSize: 9)),
+            ],
+            if (report.topByProfit.isNotEmpty) ...[
+              pw.SizedBox(height: 12),
+              pw.Text('Top 5 benefice', style: section),
+              pw.SizedBox(height: 4),
+              for (final p in report.topByProfit) pw.Text('${p.productName} — ${_formatMoney(p.profit)} (${p.revenue > 0 ? ((p.profit / p.revenue) * 100).toStringAsFixed(1) : '—'}%)', style: const pw.TextStyle(fontSize: 9)),
+            ],
           ];
         },
       ),
