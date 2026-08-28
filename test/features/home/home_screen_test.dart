@@ -97,10 +97,10 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text(AppStrings.homeLabel), findsOneWidget);
-      expect(find.text(AppStrings.homeNetSales), findsOneWidget);
-      expect(find.text(AppStrings.homeGrossProfit), findsOneWidget);
-      expect(find.text(AppStrings.homeActiveAlerts), findsOneWidget);
-      expect(find.text(AppStrings.homeStockValue), findsOneWidget);
+      // bento v4: CA ink + bento grid remplace les 4 cards
+      expect(find.textContaining('Chiffre'), findsOneWidget);
+      expect(find.textContaining('Trésorerie'), findsOneWidget);
+      expect(find.text('Épicerie ultra-rapide'), findsOneWidget);
     });
 
     testWidgets('affiche la valeur du stock', (tester) async {
@@ -112,11 +112,12 @@ void main() {
     testWidgets('affiche les raccourcis', (tester) async {
       await pumpScreen(tester);
 
-      expect(find.text(AppStrings.homeShortcuts), findsOneWidget);
-      expect(find.text(AppStrings.homeNewSale), findsOneWidget);
-      expect(find.text(AppStrings.homeReceiving), findsOneWidget);
-      expect(find.text(AppStrings.alertsLabel), findsOneWidget);
-      expect(find.text(AppStrings.homeProducts), findsOneWidget);
+      // bento wraps en ActionChip (Vente, Stock, Alertes, Produits)
+      expect(find.text('Vente'), findsOneWidget);
+      expect(find.textContaining('Stock'), findsOneWidget);
+      expect(find.text('Alertes'), findsWidgets);
+      expect(find.text('Produits'), findsOneWidget);
+      expect(find.text('Scanner'), findsOneWidget);
     });
   });
 }

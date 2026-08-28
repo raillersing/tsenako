@@ -1,3 +1,4 @@
+// ignore_for_file: unused_element, unused_element_parameter
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -39,127 +40,162 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (state.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-
     if (state.error != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(state.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () =>
-                    ref.read(homeControllerProvider.notifier).load(),
-                child: const Text(AppStrings.retryButton),
-              ),
-            ],
-          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            const SizedBox(height: 16),
+            Text(state.error!, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            ElevatedButton(onPressed: () => ref.read(homeControllerProvider.notifier).load(), child: const Text(AppStrings.retryButton)),
+          ]),
         ),
       );
     }
-
     final summary = state.summary;
-    if (summary == null) {
-      return const Center(child: Text('Aucune donnée.'));
-    }
-
+    if (summary == null) return const Center(child: Text('Aucune donnée.'));
     return RefreshIndicator(
       onRefresh: () => ref.read(homeControllerProvider.notifier).load(),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: _KpiGrid(summary: summary)),
-          const SliverToBoxAdapter(child: _ShortcutsSection()),
-          if (summary.topProducts.isNotEmpty)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Text(
-                  AppStrings.homeTopProducts,
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
-          if (summary.topProducts.isNotEmpty)
-            SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final product = summary.topProducts[index];
-                return _TopProductTile(index: index, product: product);
-              }, childCount: summary.topProducts.length),
-            ),
-          const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
-        ],
+      child: CustomScrollView(slivers: [
+        SliverToBoxAdapter(child: _BentoHeader(summary: summary)),
+        SliverToBoxAdapter(child: _BentoGrid(summary: summary)),
+        const SliverToBoxAdapter(child: _ShortcutChips()),
+        if (summary.topProducts.isNotEmpty)
+          const SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(AppStrings.homeTopProducts, style: TextStyle(fontWeight: FontWeight.w700)))),
+        if (summary.topProducts.isNotEmpty)
+          SliverList(delegate: SliverChildBuilderDelegate((context, index) => _TopProductTile(index: index, product: summary.topProducts[index]), childCount: summary.topProducts.length)),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+      ]),
+    );
+  }
+}
+
+class _BentoHeader extends StatelessWidget {
+  const _BentoHeader({required this.summary});
+  final HomeSummary summary;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Épicerie ultra-rapide', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -1)),
+        const SizedBox(height: 4),
+        Text('MGA • Live • ${summary.activeAlertsCount} alertes', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ]),
+    );
+  }
+}
+
+class _BentoGrid extends StatelessWidget {
+  const _BentoGrid({required this.summary});
+  final HomeSummary summary;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(children: [
+        Row(children: [
+          Expanded(child: _HeroScanCard()),
+          const SizedBox(width: 12),
+          Expanded(child: Column(children: [
+            _KpiCard(label: 'Alertes', value: summary.activeAlertsCount.toString(), icon: Icons.warning_amber_rounded, color: summary.activeAlertsCount > 0 ? const Color(0xFF9A5A0A) : Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 12),
+            _KpiCard(label: 'Trésorerie', value: Money.formatMinor(summary.stockValueMinor), icon: Icons.account_balance_wallet, color: Theme.of(context).colorScheme.primary),
+          ])),
+        ]),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(color: const Color(0xFF0A0F1E), borderRadius: BorderRadius.circular(20), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 20, offset: const Offset(0, 8))]),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Chiffre d’affaires — aujourd’hui', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: const Color(0xFF94A3B8), letterSpacing: 1.2)),
+            const SizedBox(height: 6),
+            Text(Money.formatMinor(summary.todayNetSales), style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 28)),
+            const SizedBox(height: 8),
+            Row(children: [
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xFFEAF7EF), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0xFFD1FAE5))), child: Text(summary.todayNetSales > 0 ? '▲ Live' : '—', style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: Color(0xFF0B6B4D)))),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Marge ${Money.formatMinor(summary.todayGrossProfit)}${summary.profitIsEstimate ? ' • est.' : ''}', style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11))),
+            ]),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _HeroScanCard extends StatelessWidget {
+  const _HeroScanCard();
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SalesScreen())),
+      child: Container(
+        height: 148,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFEAE8E0)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 24, offset: const Offset(0, 8))],
+        ),
+        child: Stack(children: [
+          Positioned.fill(child: CustomPaint(painter: _HashPainter(color: const Color(0xFFEAE8E0).withValues(alpha: 0.6)))),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(width: 36, height: 36, decoration: const BoxDecoration(color: Color(0xFF0A0F1E), shape: BoxShape.circle), child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 18)),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Scanner', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900))),
+            ]),
+            const Spacer(),
+            Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: const Color(0xFF0A0F1E), borderRadius: BorderRadius.circular(999)), child: const Text('→ Vente éclair', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+          ]),
+        ]),
       ),
+    );
+  }
+}
+
+class _HashPainter extends CustomPainter {
+  _HashPainter({required this.color});
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color..strokeWidth = 1..style = PaintingStyle.stroke;
+    const step = 12.0;
+    for (double x = -size.height; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+class _ShortcutChips extends StatelessWidget {
+  const _ShortcutChips();
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Wrap(spacing: 8, runSpacing: 8, children: [
+        ActionChip(label: const Text('Vente'), avatar: const Icon(Icons.point_of_sale, size: 18), backgroundColor: const Color(0xFF0A0F1E), labelStyle: const TextStyle(color: Colors.white), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SalesScreen()))),
+        ActionChip(label: const Text('+ Stock'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ReceivingScreen()))),
+        ActionChip(label: const Text('Alertes'), avatar: const Icon(Icons.notifications, size: 16), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlertsScreen()))),
+        ActionChip(label: const Text('Produits'), onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProductsListScreen()))),
+      ]),
     );
   }
 }
 
 class _KpiGrid extends StatelessWidget {
   const _KpiGrid({required this.summary});
-
   final HomeSummary summary;
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _KpiCard(
-                  label: AppStrings.homeNetSales,
-                  value: Money.formatMinor(summary.todayNetSales),
-                  icon: Icons.point_of_sale,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _KpiCard(
-                  label: AppStrings.homeGrossProfit,
-                  value: Money.formatMinor(summary.todayGrossProfit),
-                  icon: Icons.trending_up,
-                  color: summary.todayGrossProfit >= 0
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.error,
-                  subtitle: summary.profitIsEstimate ? 'Estimation' : null,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _KpiCard(
-                  label: AppStrings.homeActiveAlerts,
-                  value: summary.activeAlertsCount.toString(),
-                  icon: Icons.notifications,
-                  color: summary.activeAlertsCount > 0
-                      ? Theme.of(context).colorScheme.tertiary
-                      : Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _KpiCard(
-                  label: AppStrings.homeStockValue,
-                  value: Money.formatMinor(summary.stockValueMinor),
-                  icon: Icons.inventory_2,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _KpiCard extends StatelessWidget {
@@ -220,90 +256,15 @@ class _KpiCard extends StatelessWidget {
 
 class _ShortcutsSection extends StatelessWidget {
   const _ShortcutsSection();
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
-            child: Text(
-              AppStrings.homeShortcuts,
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _ShortcutChip(
-                label: AppStrings.homeNewSale,
-                icon: Icons.point_of_sale,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SalesScreen()),
-                  );
-                },
-              ),
-              _ShortcutChip(
-                label: AppStrings.homeReceiving,
-                icon: Icons.inventory_2,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ReceivingScreen()),
-                  );
-                },
-              ),
-              _ShortcutChip(
-                label: AppStrings.alertsLabel,
-                icon: Icons.notifications,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const AlertsScreen()),
-                  );
-                },
-              ),
-              _ShortcutChip(
-                label: AppStrings.homeProducts,
-                icon: Icons.list,
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const ProductsListScreen(),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _ShortcutChip extends StatelessWidget {
-  const _ShortcutChip({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
+  const _ShortcutChip({required this.label, required this.icon, required this.onTap});
+  final String label; final IconData icon; final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) {
-    return ActionChip(
-      avatar: Icon(icon, size: 18),
-      label: Text(label),
-      onPressed: onTap,
-    );
-  }
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 class _TopProductTile extends StatelessWidget {

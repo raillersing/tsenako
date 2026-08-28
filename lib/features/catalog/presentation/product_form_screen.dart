@@ -103,20 +103,15 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          isEditing ? AppStrings.productEditTitle : AppStrings.productNewTitle,
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.of(context).size.height - kToolbarHeight - 32,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      backgroundColor: Theme.of(context).brightness == Brightness.light ? const Color(0xFFFCFCF9) : theme.scaffoldBackgroundColor,
+      appBar: AppBar(title: Text(isEditing ? AppStrings.productEditTitle : AppStrings.productNewTitle, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900))),
+      body: Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _ProductHashPainter(color: const Color(0xFFEAE8E0).withValues(alpha: 0.35)))),
+        SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: MediaQuery.of(context).size.height - kToolbarHeight - 32),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               // Image
               if (state.imageUrl != null && state.imageUrl!.isNotEmpty)
                 Container(
@@ -267,10 +262,10 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-            ],
+            ]),
           ),
         ),
-      ),
+      ]),
     );
   }
 
@@ -314,6 +309,21 @@ class _MargeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _ProductHashPainter extends CustomPainter {
+  _ProductHashPainter({required this.color});
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color..strokeWidth = 1..style = PaintingStyle.stroke;
+    const step = 16.0;
+    for (double x = -size.height; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 class _CategoryDropdown extends ConsumerWidget {

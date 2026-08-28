@@ -51,7 +51,11 @@ void main() {
         find.widgetWithText(AppBar, AppStrings.profitReportTitle),
         findsOneWidget,
       );
-      expect(find.text(AppStrings.profitReportEmpty), findsOneWidget);
+      // Tabs 4 onglets bento
+      expect(find.text('Journalier'), findsOneWidget);
+      expect(find.text('Hebdo'), findsOneWidget);
+      expect(find.text('Mensuel'), findsOneWidget);
+      expect(find.text('Annuel'), findsOneWidget);
     });
 
     testWidgets('affiche le bouton d\'export PDF', (tester) async {

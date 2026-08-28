@@ -134,7 +134,7 @@ void main() {
     expect(find.text(AppStrings.sellScreenTitle), findsOneWidget);
     expect(find.text(AppStrings.cartEmptyTitle), findsOneWidget);
     expect(find.text(AppStrings.cartAddProduct), findsOneWidget);
-    expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
+    expect(find.byIcon(Icons.qr_code_scanner), findsWidgets);
   });
 
   testWidgets('SalesScreen affiche les lignes du panier et le total', (

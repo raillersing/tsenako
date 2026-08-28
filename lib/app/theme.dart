@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-/// Thème Material 3 personnalisé de Tsenako.
+/// Thème Material 3 personnalisé de Tsenako — v4 editorial bento.
 /// Vert profond comme couleur principale, ambre pour avertissement,
-/// rouge réservé à l'erreur/destruction.
+/// rouge réservé à l'erreur/destruction. Typo Fraunces 900 / Space Grotesk / IBM Plex.
 /// Supporte les modes clair et sombre.
 abstract class AppTheme {
   static const _seedColor = Color(0xFF0B6B4D);
@@ -26,11 +27,24 @@ abstract class AppTheme {
 
   static ThemeData _buildTheme(ColorScheme scheme, Brightness brightness) {
     final isLight = brightness == Brightness.light;
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, brightness: brightness);
+    final fraunces = GoogleFonts.frauncesTextTheme(base.textTheme);
+    final spaceGrotesk = GoogleFonts.spaceGroteskTextTheme(base.textTheme);
+    final ibmPlex = GoogleFonts.ibmPlexSansTextTheme(base.textTheme);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
       scaffoldBackgroundColor: isLight ? _bgColor : scheme.surface,
+      textTheme: base.textTheme.copyWith(
+        displayLarge: fraunces.displayLarge?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -1.2),
+        displayMedium: fraunces.displayMedium?.copyWith(fontWeight: FontWeight.w900),
+        headlineSmall: fraunces.headlineSmall?.copyWith(fontWeight: FontWeight.w900, letterSpacing: -0.8),
+        titleLarge: spaceGrotesk.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.8),
+        titleSmall: spaceGrotesk.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+        labelSmall: GoogleFonts.ibmPlexMono(textStyle: base.textTheme.labelSmall?.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w500)),
+        bodyMedium: ibmPlex.bodyMedium,
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: (isLight ? _bgColor : scheme.surface).withValues(alpha: 0.92),
         foregroundColor: scheme.onSurface,
@@ -67,7 +81,11 @@ abstract class AppTheme {
         foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+      dividerTheme: const DividerThemeData(color: Color(0xFFEAE8E0)),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999), side: const BorderSide(color: Color(0xFFEAE8E0))),
+      ),
     );
   }
 }

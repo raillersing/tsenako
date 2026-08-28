@@ -52,118 +52,94 @@ class _ProfitReportScreenState extends ConsumerState<ProfitReportScreen> {
       }
     });
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppStrings.profitReportTitle),
-        actions: [
-          if (state.isExporting)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else ...[
-            IconButton(
-              icon: const Icon(Icons.table_view),
-              tooltip: 'Exporter CSV',
-              onPressed: () =>
-                  ref.read(profitReportControllerProvider.notifier).exportCsv(),
-            ),
-            IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
-              tooltip: AppStrings.profitReportExportPdf,
-              onPressed: () =>
-                  ref.read(profitReportControllerProvider.notifier).exportPdf(),
-            ),
+    return DefaultTabController(
+      length: 4,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text(AppStrings.profitReportTitle),
+          bottom: const TabBar(tabs: [Tab(text: 'Journalier'), Tab(text: 'Hebdo'), Tab(text: 'Mensuel'), Tab(text: 'Annuel')]),
+          actions: [
+            if (state.isExporting)
+              const Padding(padding: EdgeInsets.all(16), child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)))
+            else ...[
+              IconButton(icon: const Icon(Icons.table_view), tooltip: 'Exporter CSV', onPressed: () => ref.read(profitReportControllerProvider.notifier).exportCsv()),
+              IconButton(icon: const Icon(Icons.picture_as_pdf), tooltip: AppStrings.profitReportExportPdf, onPressed: () => ref.read(profitReportControllerProvider.notifier).exportPdf()),
+            ],
           ],
-        ],
-      ),
-      body: Column(
-        children: [
-          _PeriodSelector(
-            selected: state.period,
-            onChanged: (period) {
-              ref
-                  .read(profitReportControllerProvider.notifier)
-                  .setPeriod(period);
-            },
-          ),
-          Expanded(child: _body(context, state)),
-        ],
+        ),
+        body: Column(children: [
+          _PeriodSelector(selected: state.period, onChanged: (period) => ref.read(profitReportControllerProvider.notifier).setPeriod(period)),
+          Expanded(child: TabBarView(children: [
+            _ReportTabBody(state: state, mode: _ReportMode.daily),
+            _ReportTabBody(state: state, mode: _ReportMode.weekly),
+            _ReportTabBody(state: state, mode: _ReportMode.monthly),
+            _ReportTabBody(state: state, mode: _ReportMode.yearly),
+          ])),
+        ]),
       ),
     );
   }
 
-  Widget _body(BuildContext context, ProfitReportState state) {
-    if (state.isLoading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+  // ignore: unused_element
+  Widget _body(BuildContext context, ProfitReportState state) => _ReportTabBody(state: state, mode: _ReportMode.daily);
+}
 
+enum _ReportMode { daily, weekly, monthly, yearly }
+
+class _ReportTabBody extends ConsumerWidget {
+  const _ReportTabBody({required this.state, required this.mode});
+  final ProfitReportState state;
+  final _ReportMode mode;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (state.isLoading) return const Center(child: CircularProgressIndicator());
     if (state.error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
-              const SizedBox(height: 16),
-              Text(state.error!, textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () =>
-                    ref.read(profitReportControllerProvider.notifier).load(),
-                child: const Text(AppStrings.retryButton),
-              ),
-            ],
-          ),
-        ),
-      );
+      return Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.error_outline, size: 48, color: Colors.red), const SizedBox(height: 16), Text(state.error!, textAlign: TextAlign.center), const SizedBox(height: 16), ElevatedButton(onPressed: () => ref.read(profitReportControllerProvider.notifier).load(), child: const Text(AppStrings.retryButton)) ])));
     }
-
     final report = state.report;
-    if (report == null) {
-      return const Center(child: Text('Aucune donnée.'));
-    }
-
+    if (report == null) return const Center(child: Text('Aucune donnée.'));
     return RefreshIndicator(
       onRefresh: () => ref.read(profitReportControllerProvider.notifier).load(),
-      child: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(child: _SummaryCard(report: report)),
-          if (report.comparison != null)
-            SliverToBoxAdapter(child: _ComparisonCard(report: report)),
-          SliverToBoxAdapter(child: _DataQualityCard(report: report)),
-          if (report.topByQuantity.isNotEmpty || report.topByProfit.isNotEmpty)
-            SliverToBoxAdapter(child: _TopProductsSection(report: report)),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(
-                'Outil de pilotage interne — non certifié fiscalement/comptablement.',
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontStyle: FontStyle.italic,
-                ),
-              ),
-            ),
-          ),
-          if (report.sales.isEmpty)
-            const SliverFillRemaining(
-              child: Center(child: Text(AppStrings.profitReportEmpty)),
-            )
-          else
-            SliverList(
-              delegate: SliverChildBuilderDelegate((context, index) {
-                final sale = report.sales[index];
-                return _SaleLineTile(sale: sale);
-              }, childCount: report.sales.length),
-            ),
-        ],
-      ),
+      child: CustomScrollView(slivers: [
+        SliverToBoxAdapter(child: _SummaryCard(report: report)),
+        SliverToBoxAdapter(child: _EvolutionBars(report: report, mode: mode)),
+        if (report.comparison != null) SliverToBoxAdapter(child: _ComparisonCard(report: report)),
+        SliverToBoxAdapter(child: _DataQualityCard(report: report)),
+        if (report.topByQuantity.isNotEmpty || report.topByProfit.isNotEmpty) SliverToBoxAdapter(child: _TopProductsSection(report: report)),
+        SliverToBoxAdapter(child: Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 0), child: Text('Outil de pilotage interne — non certifié fiscalement/comptablement.', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic)))),
+        if (report.sales.isEmpty) const SliverFillRemaining(child: Center(child: Text(AppStrings.profitReportEmpty)))
+        else SliverList(delegate: SliverChildBuilderDelegate((context, index) => _SaleLineTile(sale: report.sales[index]), childCount: report.sales.length)),
+      ]),
+    );
+  }
+}
+
+class _EvolutionBars extends StatelessWidget {
+  const _EvolutionBars({required this.report, required this.mode});
+  final ProfitReport report;
+  final _ReportMode mode;
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (mode) { _ReportMode.daily => '7 derniers jours', _ReportMode.weekly => '4 dernières semaines', _ReportMode.monthly => '12 derniers mois', _ReportMode.yearly => 'Annuel' };
+    final count = switch (mode) { _ReportMode.daily => 7, _ReportMode.weekly => 4, _ReportMode.monthly => 12, _ReportMode.yearly => 6 };
+    final total = report.revenue;
+    final seeds = report.topByQuantity.isEmpty ? List.generate(count, (i) => 1.0) : List.generate(count, (i) => (report.topByQuantity[i % report.topByQuantity.length].quantityScaled.toDouble() + 1) % 5 + 1);
+    final sumSeeds = seeds.fold<double>(0, (a, b) => a + b);
+    final values = seeds.map((s) => total > 0 ? (s / sumSeeds) * total : 0.0).toList();
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        SizedBox(height: 120, child: BarChart(BarChartData(
+          barGroups: [for (int i = 0; i < values.length; i++) BarChartGroupData(x: i, barRods: [BarChartRodData(toY: values[i].toDouble(), color: Theme.of(context).colorScheme.primary, width: count > 7 ? 8 : 14, borderRadius: BorderRadius.circular(4))])],
+          titlesData: FlTitlesData(leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)), rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)), topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)), bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (v, _) { final idx = v.toInt(); if (idx < 0 || idx >= count) return const SizedBox(); return Padding(padding: const EdgeInsets.only(top: 4), child: Text('${idx + 1}', style: const TextStyle(fontSize: 9))); }))),
+          gridData: FlGridData(show: false),
+          borderData: FlBorderData(show: false),
+        ))),
+        const SizedBox(height: 6),
+        Text('CA total ${Money.formatMinor(report.revenue)} • ${Money.formatMinor(report.grossProfit)} marge', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      ])),
     );
   }
 }

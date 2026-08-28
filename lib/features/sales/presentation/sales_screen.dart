@@ -39,34 +39,28 @@ class SalesScreen extends ConsumerWidget {
 
   Widget _buildBody(BuildContext context, WidgetRef ref, CartState cartState) {
     if (cartState.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.shopping_cart_outlined,
-                size: 64,
-                color: Theme.of(context).colorScheme.primary,
-              ),
+      return Stack(children: [
+        Positioned.fill(child: CustomPaint(painter: _SalesHashPainter(color: const Color(0xFFEAE8E0).withValues(alpha: 0.5)))),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Stack(alignment: Alignment.center, children: [
+                Container(width: 96, height: 96, decoration: BoxDecoration(shape: BoxShape.circle, color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12))),
+                Container(width: 72, height: 72, decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF0A0F1E)), child: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 32)),
+              ]),
               const SizedBox(height: 16),
-              Text(
-                AppStrings.cartEmptyTitle,
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
+              Text(AppStrings.cartEmptyTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w900)),
               const SizedBox(height: 8),
-              Text(AppStrings.cartEmptySubtitle, textAlign: TextAlign.center),
+              Text(AppStrings.cartEmptySubtitle, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
               const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: () => _openCatalog(context, ref),
-                icon: const Icon(Icons.inventory_2_outlined),
-                label: const Text(AppStrings.cartAddProduct),
-              ),
-            ],
+              FilledButton.icon(onPressed: () => _openScanner(context, ref), icon: const Icon(Icons.qr_code_scanner), label: const Text('Scanner un produit')),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(onPressed: () => _openCatalog(context, ref), icon: const Icon(Icons.inventory_2_outlined), label: const Text(AppStrings.cartAddProduct)),
+            ]),
           ),
         ),
-      );
+      ]);
     }
 
     return ListView.builder(
@@ -277,6 +271,21 @@ class _CartLineTile extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _SalesHashPainter extends CustomPainter {
+  _SalesHashPainter({required this.color});
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = color..strokeWidth = 1..style = PaintingStyle.stroke;
+    const step = 14.0;
+    for (double x = -size.height; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 class _CartSummary extends StatelessWidget {
