@@ -1,0 +1,9 @@
+{
+  "name": "Tsenako Web",
+  "short_name": "Tsenako",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fcfcf9",
+  "theme_color": "#14532d",
+  "icons": []
+}

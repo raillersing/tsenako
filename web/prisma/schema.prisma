@@ -1,0 +1,412 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 26 tables portées de lib/database/app_database.dart (schema v2 + imageUrl)
+
+model Store {
+  id                  String   @id
+  name                String
+  currencyCode        String   @default("MGA")
+  locale              String   @default("fr")
+  timezone            String   @default("UTC")
+  firstDayOfWeek      String   @default("monday")
+  fiscalYearStart     DateTime @default(now())
+  expiryThresholdsJson String  @default("[3,7,14,30]")
+  createdAtUtc        DateTime @default(now())
+  updatedAtUtc        DateTime @updatedAt
+
+  users               LocalUser[]
+  cashAccounts        CashAccount[]
+  categories          Category[]
+  products            Product[]
+  suppliers           Supplier[]
+  expenseCategories   ExpenseCategory[]
+  stockReceipts       StockReceipt[]
+  stockMovements      StockMovement[]
+  sales               Sale[]
+  cashTransfers       CashTransfer[]
+  supplierPayments    SupplierPayment[]
+  operatingExpenses   OperatingExpense[]
+  inventoryCounts     InventoryCount[]
+  auditEvents         AuditEvent[]
+  alertAcks           AlertAcknowledgement[]
+}
+
+model AppSetting {
+  key          String   @id
+  value        String
+  updatedAtUtc DateTime @updatedAt
+}
+
+model LocalUser {
+  id           String   @id
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  displayName  String
+  role         String // owner | cashier
+  pinHash      String?
+  passwordHash String?
+  active       Boolean  @default(true)
+  createdAtUtc DateTime @default(now())
+  updatedAtUtc DateTime @updatedAt
+
+  auditEvents  AuditEvent[]
+  alertAcks    AlertAcknowledgement[]
+}
+
+model CashAccount {
+  id                   String   @id
+  storeId              String
+  store                Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name                 String
+  accountType          String
+  openingBalanceMinor  Int      @default(0)
+  active               Boolean  @default(true)
+  createdAtUtc         DateTime @default(now())
+
+  payments             Payment[]
+  ledgerEntries        CashLedgerEntry[]
+  outgoingTransfers    CashTransfer[] @relation("outgoing")
+  incomingTransfers    CashTransfer[] @relation("incoming")
+  sessions             CashSession[]
+  supplierPayments     SupplierPayment[]
+  operatingExpenses    OperatingExpense[]
+}
+
+model Category {
+  id           String   @id
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name         String
+  colorHex     String?
+  active       Boolean  @default(true)
+  createdAtUtc DateTime @default(now())
+
+  products     Product[]
+}
+
+model Product {
+  id              String   @id
+  storeId         String
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  categoryId      String?
+  category        Category? @relation(fields: [categoryId], references: [id])
+  internalCode    String
+  name            String
+  unit            String
+  quantityScale   Int      @default(1000)
+  salePriceMinor  Int
+  minStockScaled  Int      @default(0)
+  trackExpiry     Boolean  @default(false)
+  archived        Boolean  @default(false)
+  imageUrl        String?
+  createdAtUtc    DateTime @default(now())
+  updatedAtUtc    DateTime @updatedAt
+
+  barcodes        ProductBarcode[]
+  batches         StockBatch[]
+  movements       StockMovement[]
+  receiptLines    StockReceiptLine[]
+  saleLines       SaleLine[]
+  inventoryLines  InventoryCountLine[]
+
+  @@unique([storeId, internalCode])
+}
+
+model ProductBarcode {
+  id              String   @id
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  rawCode         String
+  normalizedCode  String
+  active          Boolean  @default(true)
+  createdAtUtc    DateTime @default(now())
+
+  @@index([normalizedCode])
+}
+
+model Supplier {
+  id           String   @id
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name         String
+  phone        String?
+  email        String?
+  note         String?
+  active       Boolean  @default(true)
+  createdAtUtc DateTime @default(now())
+
+  batches          StockBatch[]
+  receipts         StockReceipt[]
+  supplierPayments SupplierPayment[]
+}
+
+model ExpenseCategory {
+  id           String   @id
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name         String
+  active       Boolean  @default(true)
+  createdAtUtc DateTime @default(now())
+
+  expenses     OperatingExpense[]
+}
+
+model StockBatch {
+  id             String    @id
+  productId      String
+  product        Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lotNumber      String?
+  expiryDate     DateTime?
+  receivedDate   DateTime
+  unitCostMinor  Int?
+  supplierId     String?
+  supplier       Supplier? @relation(fields: [supplierId], references: [id])
+  createdAtUtc   DateTime  @default(now())
+
+  movements      StockMovement[]
+  receiptLines   StockReceiptLine[]
+  allocations    SaleBatchAllocation[]
+  inventoryLines InventoryCountLine[]
+}
+
+model StockReceipt {
+  id             String   @id
+  storeId        String
+  store          Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  supplierId     String?
+  supplier       Supplier? @relation(fields: [supplierId], references: [id])
+  documentNumber String
+  operationId    String   @unique
+  receiptDate    DateTime
+  createdAtUtc   DateTime @default(now())
+
+  lines          StockReceiptLine[]
+}
+
+model StockReceiptLine {
+  id                     String      @id
+  receiptId              String
+  receipt                StockReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  productId              String
+  product                Product     @relation(fields: [productId], references: [id])
+  batchId                String
+  batch                  StockBatch  @relation(fields: [batchId], references: [id])
+  quantityReceivedScaled Int
+  unitCostMinor          Int?
+  createdAtUtc           DateTime    @default(now())
+}
+
+model StockMovement {
+  id                   String   @id
+  storeId              String
+  store                Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId            String
+  product              Product  @relation(fields: [productId], references: [id])
+  batchId              String?
+  batch                StockBatch? @relation(fields: [batchId], references: [id])
+  movementType         String
+  quantitySignedScaled Int
+  unitCostMinor        Int?
+  operationId          String
+  sourceId             String?
+  movementDate         DateTime
+  createdAtUtc         DateTime @default(now())
+
+  @@index([productId])
+  @@index([batchId])
+  @@index([movementDate])
+}
+
+model Sale {
+  id              String   @id
+  storeId         String
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  documentNumber  String
+  operationId     String   @unique
+  totalMinor      Int      @default(0)
+  discountMinor   Int      @default(0)
+  netAmountMinor  Int      @default(0)
+  status          String   @default("final")
+  saleDate        DateTime
+  createdAtUtc    DateTime @default(now())
+
+  lines           SaleLine[]
+  payments        Payment[]
+}
+
+model SaleLine {
+  id                     String   @id
+  saleId                 String
+  sale                   Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  productId              String
+  product                Product  @relation(fields: [productId], references: [id])
+  productNameSnapshot    String
+  quantityScaled         Int
+  unitPriceMinor         Int
+  discountMinor          Int      @default(0)
+  lineTotalMinor         Int
+  unitCostSnapshotMinor  Int?
+  createdAtUtc           DateTime @default(now())
+
+  allocations            SaleBatchAllocation[]
+}
+
+model SaleBatchAllocation {
+  id                       String   @id
+  saleLineId               String
+  saleLine                 SaleLine @relation(fields: [saleLineId], references: [id], onDelete: Cascade)
+  batchId                  String
+  batch                    StockBatch @relation(fields: [batchId], references: [id])
+  quantityAllocatedScaled  Int
+  unitCostMinor            Int?
+  createdAtUtc             DateTime @default(now())
+}
+
+model Payment {
+  id             String      @id
+  saleId         String
+  sale           Sale        @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  cashAccountId  String
+  cashAccount    CashAccount @relation(fields: [cashAccountId], references: [id])
+  paymentType    String
+  amountMinor    Int
+  paymentDate    DateTime
+  createdAtUtc   DateTime    @default(now())
+}
+
+model CashLedgerEntry {
+  id                String      @id
+  cashAccountId     String
+  cashAccount       CashAccount @relation(fields: [cashAccountId], references: [id], onDelete: Cascade)
+  entryType         String
+  amountSignedMinor Int
+  sourceType        String
+  sourceId          String
+  operationId       String
+  entryDate         DateTime
+  createdAtUtc      DateTime    @default(now())
+
+  @@unique([sourceType, sourceId, cashAccountId, entryType])
+}
+
+model CashTransfer {
+  id                   String      @id
+  storeId              String
+  store                Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  sourceAccountId      String
+  sourceAccount        CashAccount @relation("outgoing", fields: [sourceAccountId], references: [id])
+  destinationAccountId String
+  destinationAccount   CashAccount @relation("incoming", fields: [destinationAccountId], references: [id])
+  amountMinor          Int
+  operationId          String      @unique
+  transferDate         DateTime
+  createdAtUtc         DateTime    @default(now())
+}
+
+model CashSession {
+  id                   String      @id
+  cashAccountId        String
+  cashAccount          CashAccount @relation(fields: [cashAccountId], references: [id], onDelete: Cascade)
+  openedAtUtc          DateTime
+  closedAtUtc          DateTime?
+  expectedBalanceMinor Int?
+  countedBalanceMinor  Int?
+  differenceMinor      Int?
+  closureNote          String?
+  createdAtUtc         DateTime    @default(now())
+}
+
+model SupplierPayment {
+  id             String      @id
+  storeId        String
+  store          Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  supplierId     String
+  supplier       Supplier    @relation(fields: [supplierId], references: [id])
+  cashAccountId  String
+  cashAccount    CashAccount @relation(fields: [cashAccountId], references: [id])
+  amountMinor    Int
+  status         String      @default("unpaid")
+  operationId    String      @unique
+  paymentDate    DateTime
+  createdAtUtc   DateTime    @default(now())
+}
+
+model OperatingExpense {
+  id                 String          @id
+  storeId            String
+  store              Store           @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  expenseCategoryId  String
+  expenseCategory    ExpenseCategory @relation(fields: [expenseCategoryId], references: [id])
+  cashAccountId      String
+  cashAccount        CashAccount     @relation(fields: [cashAccountId], references: [id])
+  description        String
+  amountMinor        Int
+  operationId        String          @unique
+  expenseDate        DateTime
+  createdAtUtc       DateTime        @default(now())
+}
+
+model InventoryCount {
+  id           String   @id
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  status       String   @default("draft")
+  countDate    DateTime
+  operationId  String   @unique
+  createdAtUtc DateTime @default(now())
+
+  lines        InventoryCountLine[]
+}
+
+model InventoryCountLine {
+  id                     String          @id
+  inventoryCountId       String
+  inventoryCount         InventoryCount  @relation(fields: [inventoryCountId], references: [id], onDelete: Cascade)
+  productId              String
+  product                Product         @relation(fields: [productId], references: [id])
+  batchId                String?
+  batch                  StockBatch?     @relation(fields: [batchId], references: [id])
+  countedQuantityScaled  Int
+  expectedQuantityScaled Int?
+  differenceScaled       Int?
+  createdAtUtc           DateTime        @default(now())
+}
+
+model AuditEvent {
+  id           String     @id
+  storeId      String
+  store        Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         LocalUser? @relation(fields: [userId], references: [id])
+  operationId  String
+  action       String
+  entityType   String
+  entityId     String?
+  reason       String?
+  detailsJson  String?
+  createdAtUtc DateTime   @default(now())
+}
+
+model AlertAcknowledgement {
+  id                String    @id
+  storeId           String
+  store             Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  alertType         String
+  entityId          String
+  userId            String
+  user              LocalUser @relation(fields: [userId], references: [id])
+  acknowledgedAtUtc DateTime  @default(now())
+}
+
+model SyncState {
+  storeId     String   @id
+  lastPulledAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

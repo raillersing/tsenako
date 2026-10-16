@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #14532d;
+}
+
+body {
+  background: #fcfcf9;
+  color: #111827;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background: #0b1f14;
+    color: #e5e7eb;
+  }
+}
