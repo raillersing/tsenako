@@ -1,32 +1,56 @@
 import { BottomNav } from '@/components/BottomNav';
 
-const links = [
-  ['/guide', "Guide d'utilisation", 'Petites leçons : vendre, réceptionner, importer…'],
-  ['/receiving', 'Réception de stock', 'Fournisseur, lots, coûts, péremption'],
-  ['/inventory', 'Inventaire', 'Brouillon, écarts, ajustements'],
-  ['/import-inventory', 'Importer inventaire (Excel)', '.xlsx produits + stock initial'],
-  ['/report', 'Reporting marge', 'CA, COGS, marge %'],
-  ['/backup', 'Sauvegarde', 'Export chiffré + CSV'],
-  ['/cash/journal', 'Journal de caisse', 'Écritures append-only'],
-  ['/cash/sessions', 'Sessions de caisse', 'Ouverture / clôture'],
-  ['/accounting', 'Comptabilité', 'Journal, dépenses, fournisseurs'],
+const groups: { title: string; links: [string, string, string][] }[] = [
+  {
+    title: 'Stock',
+    links: [
+      ['/receiving', 'Réception', 'Fournisseur, lots, coûts, péremption'],
+      ['/inventory', 'Inventaire', 'Brouillon, écarts, ajustements motivés'],
+      ['/import-inventory', 'Import Excel', '.xlsx produits et stock initial'],
+    ],
+  },
+  {
+    title: 'Finances',
+    links: [
+      ['/report', 'Reporting marge', 'CA net, COGS, marge estimée'],
+      ['/cash/journal', 'Journal de caisse', 'Écritures append-only'],
+      ['/cash/sessions', 'Sessions de caisse', 'Ouverture, clôture, écart'],
+      ['/accounting', 'Comptabilité', 'Dépenses, fournisseurs'],
+    ],
+  },
+  {
+    title: 'Aide & données',
+    links: [
+      ['/guide', "Guide d'utilisation", 'Leçons courtes, parcours clés'],
+      ['/backup', 'Sauvegarde', 'Archive chiffrée + CSV lisibles'],
+    ],
+  },
 ];
 
 export default function MorePage() {
   return (
-    <main className="p-4 pb-24 max-w-3xl mx-auto">
-      <h1 className="text-xl font-bold">Plus</h1>
-      <ul className="mt-3 divide-y border rounded">
-        {links.map(([href, title, sub]) => (
-          <li key={href}>
-            <a href={href} className="block p-3">
-              <div className="font-bold text-sm">{title}</div>
-              <div className="text-xs text-gray-500">{sub}</div>
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-gray-500 mt-3">Tsenako Web 0.1.0 — parité mobile v2.9.1</p>
+    <main className="relative mx-auto min-h-dvh max-w-5xl px-6 pb-40 pt-10">
+      <header className="animate-fade-up">
+        <p className="mono-label">Tout le module</p>
+        <h1 className="display-2 mt-2.5">Plus</h1>
+      </header>
+      {groups.map((g, gi) => (
+        <section key={g.title} className="mt-8 animate-fade-up" style={{ animationDelay: `${gi * 100}ms` }}>
+          <p className="mono-label">{g.title}</p>
+          <div className="mt-3 grid gap-3 md:grid-cols-3">
+            {g.links.map(([href, t, d]) => (
+              <a key={href} href={href} className="tile group !min-h-[100px]">
+                <div>
+                  <h3 className="font-display text-[15px] font-semibold tracking-tight group-hover:text-primary transition-colors duration-300">{t}</h3>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ink-faint">{d}</p>
+                </div>
+                <span className="mt-2 text-xs font-semibold text-ink-faint transition-all duration-300 group-hover:text-ink group-hover:translate-x-1">Ouvrir →</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p className="mt-10 text-center text-[11px] text-ink-faint">Tsenako 0.1.0 · parité mobile v2.9.1 · MGA, FR, offline-first</p>
       <BottomNav />
     </main>
   );

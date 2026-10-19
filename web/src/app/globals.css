@@ -3,17 +3,105 @@
 @tailwind utilities;
 
 :root {
-  --primary: #14532d;
+  --primary: #0e3b26;
+  --accent: #c6f24e;
+  --paper: #f4f2ea;
+  color-scheme: light;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: #fcfcf9;
-  color: #111827;
+  background: var(--paper);
+  color: #101513;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-@media (prefers-color-scheme: dark) {
-  body {
-    background: #0b1f14;
-    color: #e5e7eb;
-  }
+::selection {
+  background: var(--accent);
+  color: #082417;
+}
+
+/* Typo utilitaires façon éditorial */
+.display-1 {
+  font-family: var(--font-grotesk), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  font-size: clamp(2.6rem, 7vw, 4.6rem);
+}
+
+.display-2 {
+  font-family: var(--font-grotesk), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+}
+
+.mono-label {
+  font-family: var(--font-inter), sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #5b675f;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-grotesk), sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* surfaces */
+.card {
+  @apply bg-white rounded-2xl shadow-soft border border-black/[0.04] transition-all duration-300 ease-out;
+}
+.card-hover {
+  @apply hover:-translate-y-1 hover:shadow-lift hover:border-black/[0.07];
+}
+
+/* pill glass */
+.glass {
+  @apply bg-white/80 backdrop-blur-xl border border-white/60 shadow-nav;
+}
+
+/* chips */
+.chip {
+  @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold;
+}
+
+/* liens d'action */
+.tile {
+  @apply card card-hover p-5 flex flex-col justify-between min-h-[120px] cursor-pointer relative overflow-hidden;
+}
+.tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120px 80px at 85% 15%, rgba(198, 242, 78, 0.22), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.tile:hover::after {
+  opacity: 1;
+}
+
+/* inputs */
+.input {
+  @apply w-full rounded-xl border border-black/[0.08] bg-white/90 px-4 py-3 text-sm outline-none transition-all duration-200 placeholder:text-ink-faint focus:border-primary/40 focus:ring-4 focus:ring-accent/25;
+}
+
+/* boutons */
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary text-[#eaffd0] px-6 py-3 text-sm font-semibold shadow-soft transition-all duration-300 ease-out hover:bg-primary-dark hover:shadow-lift hover:-translate-y-0.5 active:translate-y-0;
+}
+.btn-ghost {
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-white/70 px-5 py-3 text-sm font-semibold text-ink transition-all duration-300 hover:border-primary/35 hover:bg-white;
 }
