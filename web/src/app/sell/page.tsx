@@ -59,8 +59,10 @@ export default function SellPage() {
           <p className="mono-label">Caisse — paiement comptant</p>
           <h1 className="display-2 mt-2">Vendre</h1>
         </div>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Scanner, code ou nom…" autoFocus className="input md:w-96" />
-        <a href="/stock/scan" className="btn-ghost !px-4 !py-2 text-xs md:hidden">📷</a>
+        <div className="flex w-full items-center gap-2 md:w-auto">
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Scanner, code ou nom…" autoFocus className="input flex-1 md:w-80" />
+          <a href="/stock/scan" className="btn-primary !px-4 !py-2.5 text-xs shrink-0">📷 Scanner</a>
+        </div>
       </header>
 
       <section className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 animate-fade-up [animation-delay:120ms]">
