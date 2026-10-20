@@ -53,7 +53,7 @@ export default function SellPage() {
   }
 
   return (
-    <main className="relative mx-auto min-h-dvh max-w-5xl px-6 pb-40 pt-10">
+    <main className="relative mx-auto min-h-dvh max-w-5xl px-6 safe-main pt-10">
       <header className="flex flex-wrap items-end justify-between gap-4 animate-fade-up">
         <div>
           <p className="mono-label">Caisse — paiement comptant</p>
@@ -87,13 +87,13 @@ export default function SellPage() {
       </section>
 
       {paid && (
-        <div className="fixed bottom-24 left-1/2 z-40 -translate-x-1/2 animate-scale-in rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-[#eaffd0] shadow-lift">
+        <div className="fixed above-nav left-1/2 z-40 -translate-x-1/2 animate-scale-in rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-[#eaffd0] shadow-lift">
           Vente {paid.startsWith('OFFLINE') ? 'file ' : 'votre '} le cas, id {paid.slice(0, 12)}…
         </div>
       )}
 
       {cart.length > 0 && (
-        <div className="fixed bottom-24 left-1/2 z-40 w-[min(46rem,calc(100%-2rem))] -translate-x-1/2 animate-scale-in">
+        <div className="fixed above-nav left-1/2 z-40 w-[min(46rem,calc(100%-2rem))] -translate-x-1/2 animate-scale-in">
           <div className="glass rounded-2xl p-3">
             <div className="flex items-center justify-between px-1">
               <div>

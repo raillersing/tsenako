@@ -100,8 +100,19 @@ body {
 
 /* boutons */
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary text-[#eaffd0] px-6 py-3 text-sm font-semibold shadow-soft transition-all duration-300 ease-out hover:bg-primary-dark hover:shadow-lift hover:-translate-y-0.5 active:translate-y-0;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-primary text-[#eaffd0] px-6 min-h-[44px] py-2.5 text-sm font-semibold shadow-soft transition-all duration-300 ease-out hover:bg-primary-dark hover:shadow-lift hover:-translate-y-0.5 active:translate-y-0;
 }
 .btn-ghost {
-  @apply inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-white/70 px-5 py-3 text-sm font-semibold text-ink transition-all duration-300 hover:border-primary/35 hover:bg-white;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-black/10 bg-white/70 px-5 min-h-[44px] py-2.5 text-sm font-semibold text-ink transition-all duration-300 hover:border-primary/35 hover:bg-white;
+}
+
+/* safe-area iOS (notch / Dynamic Island) */
+.safe-nav {
+  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+.above-nav {
+  bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+.safe-main {
+  padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
 }

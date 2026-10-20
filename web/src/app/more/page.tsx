@@ -29,7 +29,7 @@ const groups: { title: string; links: [string, string, string][] }[] = [
 
 export default function MorePage() {
   return (
-    <main className="relative mx-auto min-h-dvh max-w-5xl px-6 pb-40 pt-10">
+    <main className="relative mx-auto min-h-dvh max-w-5xl px-6 safe-main pt-10">
       <header className="animate-fade-up">
         <p className="mono-label">Tout le module</p>
         <h1 className="display-2 mt-2.5">Plus</h1>

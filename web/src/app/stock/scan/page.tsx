@@ -124,7 +124,7 @@ export default function ScanPage() {
   const idle = status === 'idle' || status === 'error';
 
   return (
-    <main className="relative mx-auto min-h-dvh max-w-3xl px-6 pb-40 pt-10">
+    <main className="relative mx-auto min-h-dvh max-w-3xl px-6 safe-main pt-10">
       <header className="flex items-end justify-between gap-4 animate-fade-up">
         <div>
           <p className="mono-label">Code-barres · EAN/UPC/GTIN/GS1</p>
