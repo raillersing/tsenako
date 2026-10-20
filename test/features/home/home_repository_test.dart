@@ -88,9 +88,12 @@ Future<void> _createSale(
   required int quantity,
   required int unitPrice,
   required int lineTotal,
+  DateTime? saleDate,
+  String? saleIdSuffix,
 }) async {
   final now = TimeUtils.nowUtc();
-  final saleId = 'sale-home-${DateTime.now().millisecondsSinceEpoch}';
+  final stamp = DateTime.now().microsecondsSinceEpoch;
+  final saleId = 'sale-home-${saleIdSuffix ?? stamp}';
   await db
       .into(db.sales)
       .insert(
@@ -102,7 +105,7 @@ Future<void> _createSale(
           totalMinor: Value(lineTotal),
           netAmountMinor: Value(lineTotal),
           status: const Value('final'),
-          saleDate: now,
+          saleDate: saleDate ?? now,
           createdAtUtc: now,
         ),
       );
@@ -135,6 +138,28 @@ void main() {
 
     tearDown(() async {
       await db.close();
+    });
+
+    test('valorise le stock à la pièce avec l’échelle du produit', () async {
+      final storeId = await _createStore(db);
+      final productId = await _createProduct(db, storeId);
+      await (db.update(
+        db.products,
+      )..where((p) => p.id.equals(productId))).write(
+        const ProductsCompanion(quantityScale: Value(1), unit: Value('pc')),
+      );
+      final batchId = await _createBatch(
+        db,
+        productId,
+        unitCostMinor: 3000,
+        initialQuantity: 9,
+      );
+      await (db.update(db.stockMovements)
+            ..where((m) => m.batchId.equals(batchId)))
+          .write(const StockMovementsCompanion(quantitySignedScaled: Value(9)));
+      final result = await repository.getSummary(storeId);
+      expect(result.isSuccess, isTrue);
+      expect(result.value!.stockValueMinor, 27000);
     });
 
     test(
@@ -212,5 +237,90 @@ void main() {
       final summary = result.value!;
       expect(summary.activeAlertsCount, greaterThanOrEqualTo(1));
     });
+
+    test(
+      'getSummary renvoie le CA par jour des 7 derniers jours (sparkline)',
+      () async {
+        final storeId = await _createStore(db);
+        final productId = await _createProduct(db, storeId);
+
+        // Magasin secondaire pour vérifier l'isolation par magasin.
+        final otherStoreId = 'store-home-other';
+        final now = TimeUtils.nowUtc();
+        await db
+            .into(db.stores)
+            .insert(
+              StoresCompanion.insert(
+                id: otherStoreId,
+                name: 'Autre magasin',
+                createdAtUtc: now,
+                updatedAtUtc: now,
+              ),
+            );
+
+        DateTime daysAgo(int days) {
+          final now = DateTime.now();
+          final today = DateTime(now.year, now.month, now.day);
+          return today
+              .subtract(Duration(days: days))
+              .add(const Duration(hours: 12));
+        }
+
+        // Vente du jour.
+        await _createSale(
+          db,
+          storeId,
+          productId,
+          quantity: 1,
+          unitPrice: 5000,
+          lineTotal: 5000,
+          saleDate: daysAgo(0),
+          saleIdSuffix: 'today',
+        );
+        // Vente d'il y a 2 jours.
+        await _createSale(
+          db,
+          storeId,
+          productId,
+          quantity: 1,
+          unitPrice: 3000,
+          lineTotal: 3000,
+          saleDate: daysAgo(2),
+          saleIdSuffix: 'd2',
+        );
+        // Vente hors fenêtre (> 7 jours) : ignorée.
+        await _createSale(
+          db,
+          storeId,
+          productId,
+          quantity: 1,
+          unitPrice: 99000,
+          lineTotal: 99000,
+          saleDate: daysAgo(10),
+          saleIdSuffix: 'old',
+        );
+        // Vente d'un autre magasin : ignorée.
+        await _createSale(
+          db,
+          otherStoreId,
+          productId,
+          quantity: 1,
+          unitPrice: 77000,
+          lineTotal: 77000,
+          saleDate: daysAgo(0),
+          saleIdSuffix: 'other-store',
+        );
+
+        final result = await repository.getSummary(storeId);
+
+        expect(result.isSuccess, isTrue);
+        final summary = result.value!;
+        expect(summary.dailySalesMinor.length, 7);
+        expect(summary.dailySalesMinor[6], 5000, reason: 'aujourd’hui');
+        expect(summary.dailySalesMinor[4], 3000, reason: 'il y a 2 jours');
+        expect(summary.dailySalesMinor[0], 0);
+        expect(summary.dailySalesMinor.every((v) => v <= 5000), isTrue);
+      },
+    );
   });
 }

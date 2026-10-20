@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../import/presentation/import_preview_screen.dart';
 import '../../../database/app_database.dart';
 import 'categories_list_controller.dart';
 import 'category_form_screen.dart';
@@ -14,7 +15,18 @@ class CategoriesListScreen extends ConsumerWidget {
     final state = ref.watch(categoriesListControllerProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Catégories')),
+      appBar: AppBar(
+        title: const Text('Catégories'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file_outlined),
+            tooltip: 'Importer un inventaire (Excel)',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ImportInventoryScreen()),
+            ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'categories_list_fab',
         onPressed: () => _openForm(context, ref),

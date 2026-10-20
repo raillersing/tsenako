@@ -41,6 +41,9 @@ class AppEntryPoint extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repository = ref.watch(settingsRepositoryProvider);
+    // Maintient le magasin résolu et vivant pour toute la session : les
+    // controllers du shell le lisent à leur création (voir providers.dart).
+    final storeAsync = ref.watch(currentStoreProvider);
 
     return FutureBuilder<(bool onboardingComplete, bool pinRequired)>(
       future: _resolveEntryPoint(repository),
@@ -52,6 +55,15 @@ class AppEntryPoint extends ConsumerWidget {
         }
         final (onboardingComplete, pinRequired) = snapshot.data!;
         if (!onboardingComplete) return const OnboardingScreen();
+        // Le shell et ses écrans ont besoin du magasin configuré : sans
+        // cette porte, les controllers se créent avec un storeId vide
+        // pendant que currentStoreProvider charge, et l'accueil reste
+        // bloqué en chargement.
+        if (storeAsync.isLoading || storeAsync.hasError) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
         return pinRequired ? const PinLoginScreen() : const AppShell();
       },
     );

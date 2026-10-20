@@ -57,12 +57,18 @@ class CartController extends StateNotifier<CartState> {
     }
   }
 
-  /// Incrémente la quantité d'une ligne d'une unité de référence produit.
+  /// Incrémente la quantité d'une ligne d'une unité de référence produit
+  /// (ou de [stepScaled] unités internes pour les produits au poids/volume).
   /// [stockScaled] est le stock actuellement disponible pour ce produit.
-  CartAddResult incrementLine(int index, {int stockScaled = 0}) {
+  CartAddResult incrementLine(
+    int index, {
+    int? stepScaled,
+    int stockScaled = 0,
+  }) {
     if (!_validIndex(index)) return const CartAddResult();
     final line = state.lines[index];
-    final newQuantity = line.quantityScaled + line.product.quantityScale;
+    final step = stepScaled ?? line.product.quantityScale;
+    final newQuantity = line.quantityScaled + step;
     if (newQuantity > stockScaled) {
       return const CartAddResult(error: CartError.outOfStock);
     }
@@ -70,12 +76,14 @@ class CartController extends StateNotifier<CartState> {
     return const CartAddResult();
   }
 
-  /// Décrémente la quantité d'une ligne d'une unité de référence produit.
+  /// Décrémente la quantité d'une ligne d'une unité de référence produit
+  /// (ou de [stepScaled] unités internes pour les produits au poids/volume).
   /// Supprime la ligne si la quantité devient nulle ou négative.
-  void decrementLine(int index) {
+  void decrementLine(int index, {int? stepScaled}) {
     if (!_validIndex(index)) return;
     final line = state.lines[index];
-    final newQuantity = line.quantityScaled - line.product.quantityScale;
+    final step = stepScaled ?? line.product.quantityScale;
+    final newQuantity = line.quantityScaled - step;
     if (newQuantity <= 0) {
       removeLine(index);
     } else {

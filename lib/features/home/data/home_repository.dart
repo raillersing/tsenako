@@ -32,6 +32,7 @@ class HomeSummary {
     required this.stockValueMinor,
     required this.topProducts,
     required this.profitIsEstimate,
+    this.dailySalesMinor = const [],
   });
 
   final int todayNetSales;
@@ -40,12 +41,20 @@ class HomeSummary {
   final int stockValueMinor;
   final List<TopProductLine> topProducts;
   final bool profitIsEstimate;
+
+  /// CA net par jour des 7 derniers jours (du plus ancien à aujourd'hui),
+  /// pour le mini-graphique de la carte « Chiffre d'affaires ».
+  final List<int> dailySalesMinor;
 }
 
 /// Erreurs métier du repository d'accueil.
 enum HomeError { databaseError }
 
 /// Repository d'agrégation pour le tableau de bord d'accueil.
+///
+/// Performance : chaque table n'est lue qu'une fois par résumé, les ventes
+/// sont filtrées en SQL sur la fenêtre utile (7 jours) et les lectures
+/// indépendantes (stock vs ventes du jour) s'exécutent en parallèle.
 class HomeRepository {
   HomeRepository(this._db);
 
@@ -54,98 +63,51 @@ class HomeRepository {
   /// Construit le résumé de la journée pour un magasin.
   Future<AppResult<HomeSummary, HomeError>> getSummary(String storeId) async {
     try {
-      final today = DateTime.now();
-      final start = DateTime(today.year, today.month, today.day);
-      final end = DateTime(today.year, today.month, today.day, 23, 59, 59);
+      final now = DateTime.now();
+      final startOfDay = DateTime(now.year, now.month, now.day);
+      final weekStart = startOfDay.subtract(const Duration(days: 6));
 
-      final allSales = await (_db.select(
-        _db.sales,
-      )..orderBy([(s) => OrderingTerm.desc(s.saleDate)])).get();
-      final todaySales = allSales
+      // Ventes du magasin sur 7 jours seulement : filtrage en SQL.
+      final weekSales =
+          await (_db.select(_db.sales)
+                ..where(
+                  (s) =>
+                      s.storeId.equals(storeId) &
+                      s.saleDate.isBiggerOrEqualValue(weekStart),
+                )
+                ..orderBy([(s) => OrderingTerm.desc(s.saleDate)]))
+              .get();
+
+      // Alertes + valeur de stock : une seule lecture partagée du stock,
+      // lancée en parallèle des requêtes de ventes du jour.
+      final stockOverviewFuture = _stockOverview(storeId);
+
+      final todaySales = weekSales
           .where(
             (s) =>
-                s.storeId == storeId &&
-                s.saleDate.isAfter(
-                  start.subtract(const Duration(seconds: 1)),
-                ) &&
-                s.saleDate.isBefore(end.add(const Duration(seconds: 1))),
+                !s.saleDate.isBefore(startOfDay) &&
+                s.saleDate.isBefore(startOfDay.add(const Duration(days: 1))),
           )
           .toList();
-
       final todayNetSales = todaySales.fold(
         0,
         (sum, s) => sum + s.netAmountMinor,
       );
 
-      final saleIds = todaySales.map((s) => s.id).toSet();
-      final saleLines = saleIds.isEmpty
-          ? const <SaleLine>[]
-          : await (_db.select(
-              _db.saleLines,
-            )..where((l) => l.saleId.isIn(saleIds))).get();
+      // COGS + top produits : mêmes lignes réutilisées pour les deux.
+      final cogsData = await _todayCogsAndTop(todaySales);
 
-      final productIds = saleLines.map((l) => l.productId).toSet();
-      final products = await (_db.select(
-        _db.products,
-      )..where((p) => p.id.isIn(productIds))).get();
-      final quantityScaleByProduct = {
-        for (final p in products) p.id: p.quantityScale,
-      };
-
-      final saleLineIds = saleLines.map((l) => l.id).toSet();
-      final allocations = saleLineIds.isEmpty
-          ? const <SaleBatchAllocation>[]
-          : await (_db.select(
-              _db.saleBatchAllocations,
-            )..where((a) => a.saleLineId.isIn(saleLineIds))).get();
-
-      final allocationsBySaleLine = <String, List<SaleBatchAllocation>>{};
-      for (final allocation in allocations) {
-        allocationsBySaleLine
-            .putIfAbsent(allocation.saleLineId, () => [])
-            .add(allocation);
-      }
-
-      var todayCogs = 0;
-      var profitIsEstimate = false;
-
-      for (final line in saleLines) {
-        final lineAllocations = allocationsBySaleLine[line.id] ?? const [];
-        final scale = quantityScaleByProduct[line.productId] ?? 1000;
-
-        if (lineAllocations.isEmpty) {
-          final snapshotCost = line.unitCostSnapshotMinor;
-          if (snapshotCost == null) {
-            profitIsEstimate = true;
-          } else {
-            todayCogs += (line.quantityScaled * snapshotCost) ~/ scale;
-          }
-        } else {
-          for (final allocation in lineAllocations) {
-            final cost = allocation.unitCostMinor;
-            if (cost == null) {
-              profitIsEstimate = true;
-              continue;
-            }
-            todayCogs += (allocation.quantityAllocatedScaled * cost) ~/ scale;
-          }
-        }
-      }
-
-      final todayGrossProfit = todayNetSales - todayCogs;
-
-      final activeAlertsCount = await _activeAlertsCount(storeId);
-      final stockValueMinor = await _stockValueMinor();
-      final topProducts = await _topProducts(storeId, start, end);
+      final stockOverview = await stockOverviewFuture;
 
       return Success(
         HomeSummary(
           todayNetSales: todayNetSales,
-          todayGrossProfit: todayGrossProfit,
-          activeAlertsCount: activeAlertsCount,
-          stockValueMinor: stockValueMinor,
-          topProducts: topProducts,
-          profitIsEstimate: profitIsEstimate,
+          todayGrossProfit: todayNetSales - cogsData.cogsMinor,
+          activeAlertsCount: stockOverview.alertsCount,
+          stockValueMinor: stockOverview.stockValueMinor,
+          topProducts: cogsData.topProducts,
+          profitIsEstimate: cogsData.profitIsEstimate,
+          dailySalesMinor: _dailySalesMinor(weekSales),
         ),
       );
     } on Exception catch (_) {
@@ -153,81 +115,88 @@ class HomeRepository {
     }
   }
 
-  Future<int> _activeAlertsCount(String storeId) async {
+  /// Agrège le CA net par jour civil sur les 7 derniers jours.
+  /// Les ventes couvrent déjà la fenêtre : aucune requête de plus.
+  List<int> _dailySalesMinor(List<Sale> weekSales) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final buckets = List<int>.filled(7, 0);
+    for (final sale in weekSales) {
+      final date = DateTime(
+        sale.saleDate.year,
+        sale.saleDate.month,
+        sale.saleDate.day,
+      );
+      final daysAgo = today.difference(date).inDays;
+      if (daysAgo >= 0 && daysAgo < 7) {
+        buckets[6 - daysAgo] += sale.netAmountMinor;
+      }
+    }
+    return buckets;
+  }
+
+  /// Charge alertes et valeur de stock avec une lecture unique
+  /// (produits actifs, leurs lots, leurs mouvements) au lieu de trois scans.
+  Future<({int alertsCount, int stockValueMinor})> _stockOverview(
+    String storeId,
+  ) async {
     final today = TimeUtils.todayInZone('UTC');
 
-    final allProducts =
+    final products =
         await (_db.select(_db.products)..where(
               (p) => p.storeId.equals(storeId) & p.archived.equals(false),
             ))
             .get();
-    final activeProductIds = allProducts.map((p) => p.id).toSet();
+    final productIds = products.map((p) => p.id).toSet();
 
-    final allBatches = await (_db.select(
-      _db.stockBatches,
-    )..where((b) => b.productId.isIn(activeProductIds))).get();
+    final batches = productIds.isEmpty
+        ? const <StockBatche>[]
+        : await (_db.select(
+            _db.stockBatches,
+          )..where((b) => b.productId.isIn(productIds))).get();
+    final movements = productIds.isEmpty
+        ? const <StockMovement>[]
+        : await (_db.select(
+            _db.stockMovements,
+          )..where((m) => m.productId.isIn(productIds))).get();
 
+    // Une seule passe sur les mouvements : quantité par produit et
+    // quantité restante par lot.
     final productQuantity = <String, int>{};
-
-    final movements = await (_db.select(
-      _db.stockMovements,
-    )..where((m) => m.productId.isIn(activeProductIds))).get();
+    final remainingByBatch = <String, int>{};
     for (final movement in movements) {
       productQuantity[movement.productId] =
           (productQuantity[movement.productId] ?? 0) +
           movement.quantitySignedScaled;
-    }
-
-    var count = 0;
-
-    for (final batch in allBatches) {
-      if (batch.expiryDate == null) continue;
-      final days = batch.expiryDate!.difference(today).inDays;
-      if (days <= 30 && days >= 0) {
-        count++;
-      } else if (days < 0) {
-        count++;
+      final batchId = movement.batchId;
+      if (batchId != null) {
+        remainingByBatch[batchId] =
+            (remainingByBatch[batchId] ?? 0) + movement.quantitySignedScaled;
       }
     }
 
-    for (final product in allProducts) {
+    var alerts = 0;
+    for (final batch in batches) {
+      final expiry = batch.expiryDate;
+      if (expiry == null) continue;
+      final days = expiry.difference(today).inDays;
+      if (days <= 30) alerts++; // périmé ou périme sous 30 jours
+    }
+    for (final product in products) {
       final available = productQuantity[product.id] ?? 0;
       if (available <= 0) {
-        count++;
+        alerts++;
       } else if (product.minStockScaled > 0 &&
           available <= product.minStockScaled) {
-        count++;
+        alerts++;
       }
     }
 
-    return count;
-  }
-
-  Future<int> _stockValueMinor() async {
-    final today = TimeUtils.todayInZone('UTC');
-
-    final movements = await _db.select(_db.stockMovements).get();
-    final batchIds = movements
-        .where((m) => m.batchId != null)
-        .map((m) => m.batchId!)
-        .toSet();
-
-    if (batchIds.isEmpty) return 0;
-
-    final batches = await (_db.select(
-      _db.stockBatches,
-    )..where((b) => b.id.isIn(batchIds))).get();
     final batchById = {for (final b in batches) b.id: b};
-
-    final remainingByBatch = <String, int>{};
-    for (final movement in movements) {
-      final batchId = movement.batchId;
-      if (batchId == null) continue;
-      remainingByBatch[batchId] =
-          (remainingByBatch[batchId] ?? 0) + movement.quantitySignedScaled;
-    }
-
-    var value = 0;
+    final scaleByProduct = {
+      for (final product in products) product.id: product.quantityScale,
+    };
+    var stockValue = 0;
     for (final entry in remainingByBatch.entries) {
       if (entry.value <= 0) continue;
       final batch = batchById[entry.key];
@@ -237,30 +206,26 @@ class HomeRepository {
       }
       final cost = batch.unitCostMinor;
       if (cost == null) continue;
-      value += (entry.value * cost) ~/ 1000;
+      final scale = scaleByProduct[batch.productId];
+      if (scale == null || scale <= 0) continue;
+      stockValue += (entry.value * cost) ~/ scale;
     }
 
-    return value;
+    return (alertsCount: alerts, stockValueMinor: stockValue);
   }
 
-  Future<List<TopProductLine>> _topProducts(
-    String storeId,
-    DateTime start,
-    DateTime end,
-  ) async {
-    final allSales = await (_db.select(
-      _db.sales,
-    )..orderBy([(s) => OrderingTerm.desc(s.saleDate)])).get();
-    final todaySales = allSales
-        .where(
-          (s) =>
-              s.storeId == storeId &&
-              s.saleDate.isAfter(start.subtract(const Duration(seconds: 1))) &&
-              s.saleDate.isBefore(end.add(const Duration(seconds: 1))),
-        )
-        .toList();
-
-    if (todaySales.isEmpty) return const [];
+  /// COGS du jour et top produits, calculés sur les mêmes lignes de vente.
+  Future<
+    ({int cogsMinor, bool profitIsEstimate, List<TopProductLine> topProducts})
+  >
+  _todayCogsAndTop(List<Sale> todaySales) async {
+    if (todaySales.isEmpty) {
+      return (
+        cogsMinor: 0,
+        profitIsEstimate: false,
+        topProducts: const <TopProductLine>[],
+      );
+    }
 
     final saleIds = todaySales.map((s) => s.id).toSet();
     final saleLines = await (_db.select(
@@ -273,9 +238,47 @@ class HomeRepository {
     )..where((p) => p.id.isIn(productIds))).get();
     final productById = {for (final p in products) p.id: p};
 
+    final saleLineIds = saleLines.map((l) => l.id).toSet();
+    final allocations = saleLineIds.isEmpty
+        ? const <SaleBatchAllocation>[]
+        : await (_db.select(
+            _db.saleBatchAllocations,
+          )..where((a) => a.saleLineId.isIn(saleLineIds))).get();
+
+    final allocationsBySaleLine = <String, List<SaleBatchAllocation>>{};
+    for (final allocation in allocations) {
+      allocationsBySaleLine
+          .putIfAbsent(allocation.saleLineId, () => [])
+          .add(allocation);
+    }
+
+    var cogs = 0;
+    var profitIsEstimate = false;
     final grouped = <String, TopProductAccumulator>{};
+
     for (final line in saleLines) {
       final product = productById[line.productId];
+      final scale = product?.quantityScale ?? 1000;
+
+      final lineAllocations = allocationsBySaleLine[line.id] ?? const [];
+      if (lineAllocations.isEmpty) {
+        final snapshotCost = line.unitCostSnapshotMinor;
+        if (snapshotCost == null) {
+          profitIsEstimate = true;
+        } else {
+          cogs += (line.quantityScaled * snapshotCost) ~/ scale;
+        }
+      } else {
+        for (final allocation in lineAllocations) {
+          final cost = allocation.unitCostMinor;
+          if (cost == null) {
+            profitIsEstimate = true;
+            continue;
+          }
+          cogs += (allocation.quantityAllocatedScaled * cost) ~/ scale;
+        }
+      }
+
       if (product == null) continue;
       final entry = grouped.putIfAbsent(
         line.productId,
@@ -293,19 +296,23 @@ class HomeRepository {
     final sorted = grouped.values.toList()
       ..sort((a, b) => b.revenueMinor.compareTo(a.revenueMinor));
 
-    return sorted
-        .take(5)
-        .map(
-          (a) => TopProductLine(
-            productId: a.productId,
-            productName: a.productName,
-            quantityScaled: a.quantityScaled,
-            quantityScale: a.quantityScale,
-            revenueMinor: a.revenueMinor,
-            unit: a.unit,
-          ),
-        )
-        .toList();
+    return (
+      cogsMinor: cogs,
+      profitIsEstimate: profitIsEstimate,
+      topProducts: sorted
+          .take(5)
+          .map(
+            (a) => TopProductLine(
+              productId: a.productId,
+              productName: a.productName,
+              quantityScaled: a.quantityScaled,
+              quantityScale: a.quantityScale,
+              revenueMinor: a.revenueMinor,
+              unit: a.unit,
+            ),
+          )
+          .toList(),
+    );
   }
 }
 

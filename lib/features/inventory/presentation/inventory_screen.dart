@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/app_strings.dart';
+import '../../import/presentation/import_preview_screen.dart';
 import 'inventory_controller.dart';
 import 'inventory_count_screen.dart';
 
@@ -25,10 +27,13 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(inventoryControllerProvider);
     return Scaffold(
-      backgroundColor: const Color(0xFFFCFCF9),
-      appBar: AppBar(backgroundColor: Colors.white, surfaceTintColor: Colors.white, title: const Text('Inventaire', style: TextStyle(fontFamily: 'Fraunces', fontWeight: FontWeight.w900)), centerTitle: false),
+      appBar: AppBar(title: const Text('Inventaire', style: TextStyle(fontFamily: 'Fraunces', fontWeight: FontWeight.w900)), centerTitle: false),
       body: _body(context, state),
-      floatingActionButton: FloatingActionButton.extended(backgroundColor: const Color(0xFF0A0F1E), foregroundColor: Colors.white, onPressed: () => _createCount(context), icon: const Icon(Icons.add), label: const Text('Nouveau comptage')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _createCount(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Nouveau comptage'),
+      ),
     );
   }
 
@@ -60,10 +65,12 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     }
 
     if (state.counts.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const _ImportExcelCard(),
+          const SizedBox(height: 24),
+          Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
@@ -83,7 +90,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
               ),
             ],
           ),
-        ),
+        ],
       );
     }
 
@@ -91,9 +98,11 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
       onRefresh: () =>
           ref.read(inventoryControllerProvider.notifier).loadCounts(),
       child: ListView.builder(
-        itemCount: state.counts.length,
+        itemCount: state.counts.length + 1,
         itemBuilder: (context, index) {
-          final count = state.counts[index];
+          // Carte d'import Excel toujours visible en tête de liste.
+          if (index == 0) return const _ImportExcelCard();
+          final count = state.counts[index - 1];
           return _CountTile(
             count: count,
             onTap: () => _openCount(context, count.id),
@@ -124,6 +133,88 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
   }
 }
 
+/// Carte d'import Excel : mise en avant volontairement forte pour que
+/// l'utilisateur trouve le moyen le plus rapide de remplir son inventaire.
+class _ImportExcelCard extends StatelessWidget {
+  const _ImportExcelCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF7EF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFF0B6B4D), width: 1.4),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            try {
+              GoRouter.of(context).push('/import-inventory');
+            } catch (_) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ImportInventoryScreen(),
+                ),
+              );
+            }
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0B6B4D),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.upload_file,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text(
+                        'Importer un inventaire (Excel)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                          color: Color(0xFF0A0F1E),
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Produits, prix, stock initial, DLC et codes-barres '
+                        'depuis un fichier .xlsx',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF5B6472),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right,
+                  color: Color(0xFF0B6B4D),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _CountTile extends StatelessWidget {
   const _CountTile({required this.count, required this.onTap});
 
@@ -140,13 +231,16 @@ class _CountTile extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFEAE8E0))),
-      child: ListTile(
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+      child: Material(
+        color: Colors.transparent,
+        child: ListTile(
         leading: Container(width: 36, height: 36, decoration: BoxDecoration(color: isFinalized ? const Color(0xFFEAF7EF) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(10)), child: Icon(isFinalized ? Icons.check_circle : Icons.edit, color: isFinalized ? const Color(0xFF0B6B4D) : const Color(0xFF9A5A0A), size: 18)),
         title: Text('Comptage du $date', style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text('${count.lines.length} produit(s)', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
         trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: isFinalized ? const Color(0xFFEAF7EF) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)), child: Text(isFinalized ? 'Finalisé' : 'Brouillon', style: TextStyle(fontSize: 11, color: isFinalized ? const Color(0xFF0B6B4D) : const Color(0xFF9A5A0A), fontWeight: FontWeight.w700))),
         onTap: onTap,
+      ),
       ),
     );
   }

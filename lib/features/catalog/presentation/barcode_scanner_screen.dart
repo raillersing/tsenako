@@ -13,8 +13,12 @@ sealed class ScanResult {
 }
 
 class ScanFoundProduct extends ScanResult {
-  const ScanFoundProduct(this.productId);
+  const ScanFoundProduct(this.productId, {this.rawValue});
   final String productId;
+
+  /// Valeur brute scannée, utile pour rattacher le code à un produit
+  /// depuis la fiche produit (null si résolu par code interne).
+  final String? rawValue;
 }
 
 class ScanUnknownBarcode extends ScanResult {
@@ -79,7 +83,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
     );
     if (product != null) {
       if (mounted) {
-        _popResult(ScanFoundProduct(product.id));
+        _popResult(ScanFoundProduct(product.id, rawValue: codeToSearch));
       }
       return;
     }

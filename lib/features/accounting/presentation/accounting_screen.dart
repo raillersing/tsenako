@@ -38,16 +38,13 @@ class _AccountingScreenState extends ConsumerState<AccountingScreen> with Single
         title: Text('Comptabilité', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900)),
         bottom: TabBar(controller: _tab, isScrollable: true, tabs: const [Tab(text: 'Journal'), Tab(text: 'Sessions'), Tab(text: 'Dépenses'), Tab(text: 'Fournisseurs')]),
       ),
-      body: Stack(children: [
-        Positioned.fill(child: CustomPaint(painter: _AccountingHashPainter(color: const Color(0xFFEAE8E0).withValues(alpha: 0.30)))),
-        Column(children: [
+      body: Column(children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: _AccountingBentoHeader(cashAccounts: cashAccounts, entriesCount: entries.value?.length ?? 0, suppliersCount: suppliers.value?.length ?? 0),
           ),
           Expanded(child: TabBarView(controller: _tab, children: [_JournalTab(), _SessionsTab(cashAccounts: cashAccounts), const _ExpensesTab(), const _SuppliersTab()])),
         ]),
-      ]),
     );
   }
 }
@@ -133,35 +130,43 @@ class _ExpensesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Placeholder: pas de repo dépenses listé, on affiche état vide + CTA
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Dépenses d\'exploitation', style: TextStyle(fontWeight: FontWeight.w700)),
-              SizedBox(height: 4),
-              Text('Catégories + montants • non certifié', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
-            ]),
-          ),
+    // Pas encore de suivi des dépenses : etat vide honnete, sans donnees de
+    // demonstration pouvant etre prise pour une ecriture reelle.
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.receipt_long_outlined,
+              size: 56,
+              color: const Color(0xFF9A5A0A).withValues(alpha: 0.6),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Aucune dépense enregistrée',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Le suivi des dépenses d\'exploitation (loyer, électricité, '
+              'transport) arrivera dans une prochaine version. Le journal de '
+              'caisse et les sessions ci-contre reflètent déjà les données '
+              'réelles.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFF6B7280)),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: null,
+              icon: const Icon(Icons.add),
+              label: const Text('Nouvelle dépense — bientôt disponible'),
+            ),
+          ],
         ),
-        const SizedBox(height: 8),
-        Card(
-          child: ListTile(
-            leading: const CircleAvatar(backgroundColor: Color(0xFFFFF7ED), child: Icon(Icons.bolt, color: Color(0xFF9A5A0A))),
-            title: const Text('Électricité Jirama'),
-            subtitle: const Text('25/08 • Ar 35 000 • Loyer'),
-            trailing: const Text('-35k', style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w700)),
-            onTap: () {},
-          ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(onPressed: () {}, icon: const Icon(Icons.add), label: const Text('Nouvelle dépense')),
-        const SizedBox(height: 8),
-        const Text('Qualité: catégories dépenses 1 • rapprochement caisse à vérifier', style: TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
-      ],
+      ),
     );
   }
 }
@@ -208,7 +213,7 @@ class _MiniBento extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFEAE8E0)), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))]),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 16, offset: const Offset(0, 6))]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(icon, size: 18, color: const Color(0xFF0B6B4D)),
         const SizedBox(height: 8),
@@ -217,21 +222,6 @@ class _MiniBento extends StatelessWidget {
       ]),
     );
   }
-}
-
-class _AccountingHashPainter extends CustomPainter {
-  _AccountingHashPainter({required this.color});
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = color..strokeWidth = 1..style = PaintingStyle.stroke;
-    const step = 16.0;
-    for (double x = -size.height; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, size.height), Offset(x + size.height, 0), p);
-    }
-  }
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 class _SuppliersTab extends ConsumerWidget {
@@ -255,7 +245,10 @@ class _SuppliersTab extends ConsumerWidget {
                 leading: const CircleAvatar(child: Icon(Icons.store)),
                 title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text(s.phone ?? '—'),
-                trailing: FilledButton(onPressed: () {}, child: const Text('Payer')),
+                trailing: const Text(
+                  '—',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF6B7280)),
+                ),
               ),
             );
           },

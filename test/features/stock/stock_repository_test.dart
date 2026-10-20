@@ -48,6 +48,14 @@ void main() {
 
     tearDown(() => db.close());
 
+    /// Date d'expiration relative a aujourd'hui : les lots "valides" des
+    /// fixtures ne doivent jamais devenir expires avec le temps reel.
+    DateTime daysFromNow(int days) {
+      final base = DateTime.now();
+      final today = DateTime(base.year, base.month, base.day);
+      return today.add(Duration(days: days));
+    }
+
     Future<String> createBatch({
       required DateTime expiryDate,
       required int initialQuantity,
@@ -91,8 +99,8 @@ void main() {
     });
 
     test('getAvailableQuantity calcule le stock restant', () async {
-      await createBatch(expiryDate: DateTime(2026, 9, 1), initialQuantity: 10);
-      await createBatch(expiryDate: DateTime(2026, 9, 10), initialQuantity: 5);
+      await createBatch(expiryDate: daysFromNow(10), initialQuantity: 10);
+      await createBatch(expiryDate: daysFromNow(20), initialQuantity: 5);
 
       final result = await repository.getAvailableQuantity(productId);
 
@@ -101,8 +109,8 @@ void main() {
     });
 
     test('getAvailableBatches ignore les lots expirés', () async {
-      await createBatch(expiryDate: DateTime(2026, 8, 25), initialQuantity: 10);
-      await createBatch(expiryDate: DateTime(2026, 9, 1), initialQuantity: 5);
+      await createBatch(expiryDate: daysFromNow(-5), initialQuantity: 10);
+      await createBatch(expiryDate: daysFromNow(10), initialQuantity: 5);
 
       final result = await repository.getAvailableBatches(productId);
 
@@ -113,11 +121,11 @@ void main() {
 
     test('getAvailableBatches trie par expiration croissante (FEFO)', () async {
       final batchLater = await createBatch(
-        expiryDate: DateTime(2026, 9, 10),
+        expiryDate: daysFromNow(20),
         initialQuantity: 5,
       );
       final batchSooner = await createBatch(
-        expiryDate: DateTime(2026, 8, 29),
+        expiryDate: daysFromNow(5),
         initialQuantity: 5,
       );
 
@@ -130,8 +138,8 @@ void main() {
     });
 
     test('allocateFefo consomme plusieurs lots si nécessaire', () async {
-      await createBatch(expiryDate: DateTime(2026, 8, 29), initialQuantity: 3);
-      await createBatch(expiryDate: DateTime(2026, 9, 10), initialQuantity: 5);
+      await createBatch(expiryDate: daysFromNow(5), initialQuantity: 3);
+      await createBatch(expiryDate: daysFromNow(20), initialQuantity: 5);
 
       final result = await repository.allocateFefo(
         productId: productId,
@@ -148,7 +156,7 @@ void main() {
     });
 
     test('allocateFefo retourne null si stock insuffisant', () async {
-      await createBatch(expiryDate: DateTime(2026, 9, 1), initialQuantity: 2);
+      await createBatch(expiryDate: daysFromNow(10), initialQuantity: 2);
 
       final result = await repository.allocateFefo(
         productId: productId,

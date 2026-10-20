@@ -17,23 +17,39 @@ class CategoryFormScreen extends ConsumerStatefulWidget {
 
 class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   final _nameController = TextEditingController();
-  final _colorController = TextEditingController();
+  String? _colorHex;
   bool _saving = false;
   String? _error;
+
+  /// Palette de couleurs proposée au doigt : 12 teintes franches, bien
+  /// distinctes entre elles, lisible en clair comme en sombre.
+  static const _palette = <String, Color>{
+    '#EF4444': Color(0xFFEF4444),
+    '#F97316': Color(0xFFF97316),
+    '#EAB308': Color(0xFFEAB308),
+    '#84CC16': Color(0xFF84CC16),
+    '#16A34A': Color(0xFF16A34A),
+    '#14B8A6': Color(0xFF14B8A6),
+    '#0EA5E9': Color(0xFF0EA5E9),
+    '#3B82F6': Color(0xFF3B82F6),
+    '#8B5CF6': Color(0xFF8B5CF6),
+    '#EC4899': Color(0xFFEC4899),
+    '#8D6E63': Color(0xFF8D6E63),
+    '#64748B': Color(0xFF64748B),
+  };
 
   @override
   void initState() {
     super.initState();
     if (widget.category != null) {
       _nameController.text = widget.category!.name;
-      _colorController.text = widget.category!.colorHex ?? '';
+      _colorHex = widget.category!.colorHex;
     }
   }
 
   @override
   void dispose() {
     _nameController.dispose();
-    _colorController.dispose();
     super.dispose();
   }
 
@@ -44,8 +60,9 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
       return;
     }
 
-    final storeAsync = ref.read(currentStoreProvider);
-    final store = storeAsync.valueOrNull;
+    // On attend la résolution plutôt que de lire la valeur instantanée :
+    // un tap rapide pendant le chargement ne doit pas perdre le magasin.
+    final store = await ref.read(currentStoreProvider.future);
     if (store == null) {
       setState(() => _error = 'Aucun magasin configuré.');
       return;
@@ -57,9 +74,9 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
     });
 
     final repository = ref.read(categoryRepositoryProvider);
-    final colorHex = _colorController.text.trim().isEmpty
+    final colorHex = (_colorHex == null || _colorHex!.isEmpty)
         ? null
-        : _colorController.text.trim();
+        : _colorHex;
 
     final AppResult<Category, CategoryError> result;
     if (widget.category == null) {
@@ -120,15 +137,17 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
               maxLength: 80,
             ),
             const SizedBox(height: 16),
-            TextField(
-              controller: _colorController,
-              decoration: const InputDecoration(
-                labelText: 'Couleur (hex, ex: #FF0000)',
-                border: OutlineInputBorder(),
-                helperText: 'Optionnel',
+            Text(
+              'Couleur (optionnel)',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              textInputAction: TextInputAction.done,
-              enabled: !_saving,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _buildSwatches(),
             ),
             if (_error != null) ...[
               const SizedBox(height: 16),
@@ -152,5 +171,95 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
         ),
       ),
     );
+  }
+
+  /// Pastilles de la palette + la couleur existante de la catégorie si elle
+  /// vient d'une autre palette (elle reste sélectionnable telle quelle).
+  List<Widget> _buildSwatches() {
+    final colors = _colorHex;
+    final extras = <String, Color>{};
+    final inPalette = _palette.keys.any((k) => _sameColor(colors, k));
+    if (colors != null && colors.isNotEmpty && !inPalette) {
+      final parsed = _parseHex(colors);
+      if (parsed != null) extras[colors] = parsed;
+    }
+    final swatches = <Widget>[];
+    for (final entry in {..._palette, ...extras}.entries) {
+      final hex = entry.key;
+      // Compare sans le '#'
+      final selected = _sameColor(_colorHex, hex);
+      swatches.add(
+        Semantics(
+          button: true,
+          selected: selected,
+          label: 'Couleur ${_colorName(hex)}',
+          child: GestureDetector(
+            onTap: _saving
+                ? null
+                : () => setState(() {
+                  _colorHex = selected ? null : hex;
+                }),
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: entry.value,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? Theme.of(context).colorScheme.onSurface
+                      : Theme.of(context).colorScheme.outlineVariant,
+                  width: selected ? 3 : 1,
+                ),
+              ),
+              child: selected
+                  ? Icon(
+                      Icons.check,
+                      size: 22,
+                      color: entry.value.computeLuminance() > 0.5
+                          ? Colors.black
+                          : Colors.white,
+                    )
+                  : null,
+            ),
+          ),
+        ),
+      );
+    }
+    return swatches;
+  }
+
+  static String _normalizeHex(String hex) => hex.toUpperCase().replaceFirst('#', '');
+
+  static bool _sameColor(String? a, String b) {
+    if (a == null || a.isEmpty) return false;
+    return _normalizeHex(a) == _normalizeHex(b);
+  }
+
+  static Color? _parseHex(String hex) {
+    final buffer = StringBuffer('ff');
+    final raw = hex.replaceFirst('#', '');
+    if (raw.length == 6 || raw.length == 7) buffer.write(raw);
+    final value = int.tryParse(buffer.toString(), radix: 16);
+    return value == null ? null : Color(value);
+  }
+
+  /// Nom accessible des couleurs de la palette (sinon la teinte seule).
+  static String _colorName(String hex) {
+    const names = {
+      '#EF4444': 'rouge',
+      '#F97316': 'orange',
+      '#EAB308': 'jaune',
+      '#84CC16': 'vert pomme',
+      '#16A34A': 'vert',
+      '#14B8A6': 'turquoise',
+      '#0EA5E9': 'bleu ciel',
+      '#3B82F6': 'bleu',
+      '#8B5CF6': 'violet',
+      '#EC4899': 'rose',
+      '#8D6E63': 'brun',
+      '#64748B': 'gris',
+    };
+    return names[hex] ?? hex;
   }
 }

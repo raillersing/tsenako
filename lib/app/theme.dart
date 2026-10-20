@@ -81,10 +81,10 @@ abstract class AppTheme {
         foregroundColor: scheme.onPrimary,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      dividerTheme: const DividerThemeData(color: Color(0xFFEAE8E0)),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
       chipTheme: ChipThemeData(
         backgroundColor: scheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999), side: const BorderSide(color: Color(0xFFEAE8E0))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999), side: BorderSide(color: scheme.outlineVariant)),
       ),
     );
   }

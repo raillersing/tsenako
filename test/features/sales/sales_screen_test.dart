@@ -5,10 +5,10 @@ import 'package:tsenako/app/providers.dart';
 import 'package:tsenako/core/app_strings.dart';
 import 'package:tsenako/core/result.dart';
 import 'package:tsenako/database/app_database.dart';
+import 'package:tsenako/features/catalog/data/product_repository.dart';
 import 'package:tsenako/features/onboarding/data/settings_repository.dart';
 import 'package:tsenako/features/sales/data/sale_repository.dart';
 import 'package:tsenako/features/sales/domain/cart_model.dart';
-import 'package:tsenako/features/sales/presentation/cart_controller.dart';
 import 'package:tsenako/features/sales/presentation/payment_dialog.dart';
 import 'package:tsenako/features/sales/presentation/sales_screen.dart';
 import 'package:tsenako/features/stock/data/stock_repository.dart';
@@ -60,6 +60,28 @@ class _FakeStockRepository extends StockRepository {
   }
 }
 
+/// Repository produits avec catalogue fixe : la grille de vente ne touche
+/// jamais une vraie base en test.
+class _FakeProductRepository extends ProductRepository {
+  _FakeProductRepository(super.db, this.products);
+
+  final List<Product> products;
+
+  @override
+  Future<List<Product>> listActive({
+    required String storeId,
+    String? categoryId,
+  }) async => products;
+
+  @override
+  Future<List<Product>> searchByName(String storeId, String query) async =>
+      products
+          .where(
+            (p) => p.name.toLowerCase().contains(query.toLowerCase()),
+          )
+          .toList();
+}
+
 void main() {
   Product sampleProduct({
     String id = 'p1',
@@ -99,164 +121,219 @@ void main() {
     );
   }
 
-  Widget pumpWithCart(
-    WidgetTester tester,
-    CartController controller,
-    _FakeSettingsRepository settingsFake,
-    _FakeSaleRepository saleFake,
-    _FakeStockRepository stockFake,
-  ) {
+  Future<void> pumpSalesScreen(
+    WidgetTester tester, {
+    required AppDatabase db,
+    required List<Product> products,
+  }) async {
+    final settingsFake = _FakeSettingsRepository(db);
+    final saleFake = _FakeSaleRepository(db);
+    final stockFake = _FakeStockRepository(db);
+    final productRepoFake = _FakeProductRepository(db, products);
     addTearDown(() => settingsFake.close());
-    return ProviderScope(
-      overrides: [
-        cartControllerProvider.overrideWith((ref) => controller),
-        settingsRepositoryProvider.overrideWith((ref) => settingsFake),
-        saleRepositoryProvider.overrideWith((ref) => saleFake),
-        stockRepositoryProvider.overrideWith((ref) => stockFake),
-        currentStoreProvider.overrideWith((ref) => Future.value(sampleStore())),
-      ],
-      child: const MaterialApp(home: SalesScreen()),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsRepositoryProvider.overrideWith((ref) => settingsFake),
+          saleRepositoryProvider.overrideWith((ref) => saleFake),
+          stockRepositoryProvider.overrideWith((ref) => stockFake),
+          productRepositoryProvider.overrideWith((ref) => productRepoFake),
+          currentStoreProvider.overrideWith((ref) => Future.value(sampleStore())),
+        ],
+        child: const MaterialApp(home: SalesScreen()),
+      ),
     );
+    await tester.pumpAndSettle();
   }
 
-  testWidgets('SalesScreen affiche le panier vide', (tester) async {
-    final db = AppDatabase.inMemory();
-    await tester.pumpWidget(
-      pumpWithCart(
+  /// Ajoute « Produit p1 » au panier en tapant sa carte dans la grille.
+  Future<void> addToCartFromGrid(WidgetTester tester) async {
+    await tester.tap(find.text('Produit p1'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Ouvre la feuille d'édition du panier depuis la barre de total.
+  Future<void> openCartSheet(WidgetTester tester) async {
+    await tester.tap(find.textContaining('article'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'SalesScreen affiche la grille produits et ajoute au panier depuis une carte',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      await pumpSalesScreen(
         tester,
-        CartController()..clear(),
-        _FakeSettingsRepository(db),
-        _FakeSaleRepository(db),
-        _FakeStockRepository(db),
-      ),
-    );
+        db: db,
+        products: [sampleProduct()],
+      );
 
-    expect(find.text(AppStrings.sellScreenTitle), findsOneWidget);
-    expect(find.text(AppStrings.cartEmptyTitle), findsOneWidget);
-    expect(find.text(AppStrings.cartAddProduct), findsOneWidget);
-    expect(find.byIcon(Icons.qr_code_scanner), findsWidgets);
-  });
+      expect(find.text(AppStrings.sellScreenTitle), findsOneWidget);
+      expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
+      // Panier vide : pas de barre de total ni de bouton de paiement.
+      expect(find.text(AppStrings.cartPayButton), findsNothing);
 
-  testWidgets('SalesScreen affiche les lignes du panier et le total', (
-    tester,
-  ) async {
-    final db = AppDatabase.inMemory();
-    final settingsFake = _FakeSettingsRepository(db);
-    final saleFake = _FakeSaleRepository(db);
-    final stockFake = _FakeStockRepository(db);
-    final controller = CartController()
-      ..addProduct(sampleProduct(), stockScaled: 1000);
-    await tester.pumpWidget(
-      pumpWithCart(tester, controller, settingsFake, saleFake, stockFake),
-    );
-    await tester.pumpAndSettle();
+      await addToCartFromGrid(tester);
 
-    expect(find.text('Produit p1'), findsOneWidget);
-    expect(find.text(AppStrings.cartTotalLabel), findsOneWidget);
-    expect(find.text(AppStrings.cartPayButton), findsOneWidget);
-    expect(find.textContaining('Ar'), findsWidgets);
-  });
+      expect(find.textContaining('article'), findsOneWidget);
+      expect(find.text(AppStrings.cartPayButton), findsOneWidget);
+      expect(find.text('1 article'), findsOneWidget);
+    },
+  );
 
-  testWidgets('SalesScreen incrémente la quantité depuis l\'UI', (
-    tester,
-  ) async {
-    final db = AppDatabase.inMemory();
-    final settingsFake = _FakeSettingsRepository(db);
-    final saleFake = _FakeSaleRepository(db);
-    final stockFake = _FakeStockRepository(db);
-    final controller = CartController()
-      ..addProduct(sampleProduct(), quantityScaled: 1, stockScaled: 1000);
-    await tester.pumpWidget(
-      pumpWithCart(tester, controller, settingsFake, saleFake, stockFake),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'SalesScreen ouvre la feuille panier et incrémente puis décrémente une ligne',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      await pumpSalesScreen(tester, db: db, products: [sampleProduct()]);
 
-    expect(find.text('1'), findsOneWidget);
+      await addToCartFromGrid(tester);
+      expect(find.text('1 article'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.add_circle_outline));
-    await tester.pumpAndSettle();
+      await openCartSheet(tester);
 
-    expect(find.text('2'), findsOneWidget);
-  });
+      // « Produit p1 » apparaît dans la grille ET dans la ligne de panier.
+      expect(find.text('Produit p1'), findsNWidgets(2));
+      // La quantité apparaît dans le badge de la carte ET le stepper de la ligne.
+      expect(find.text('1'), findsNWidgets(2));
 
-  testWidgets('SalesScreen décrémente la quantité depuis l\'UI', (
-    tester,
-  ) async {
-    final db = AppDatabase.inMemory();
-    final settingsFake = _FakeSettingsRepository(db);
-    final saleFake = _FakeSaleRepository(db);
-    final stockFake = _FakeStockRepository(db);
-    final controller = CartController()
-      ..addProduct(sampleProduct(), quantityScaled: 2, stockScaled: 1000);
-    await tester.pumpWidget(
-      pumpWithCart(tester, controller, settingsFake, saleFake, stockFake),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.add));
+      await tester.pumpAndSettle();
+      expect(find.text('2'), findsNWidgets(2));
 
-    expect(find.text('2'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.remove));
+      await tester.pumpAndSettle();
+      expect(find.text('1'), findsNWidgets(2));
+    },
+  );
 
-    await tester.tap(find.byIcon(Icons.remove_circle_outline));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'SalesScreen supprime une ligne depuis la feuille panier',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      await pumpSalesScreen(tester, db: db, products: [sampleProduct()]);
 
-    expect(find.text('1'), findsOneWidget);
-  });
+      await addToCartFromGrid(tester);
+      await openCartSheet(tester);
+      expect(find.text('Produit p1'), findsNWidgets(2));
 
-  testWidgets('SalesScreen supprime une ligne depuis l\'UI', (tester) async {
-    final db = AppDatabase.inMemory();
-    final settingsFake = _FakeSettingsRepository(db);
-    final saleFake = _FakeSaleRepository(db);
-    final stockFake = _FakeStockRepository(db);
-    final controller = CartController()
-      ..addProduct(sampleProduct(), stockScaled: 1000);
-    await tester.pumpWidget(
-      pumpWithCart(tester, controller, settingsFake, saleFake, stockFake),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Produit p1'), findsOneWidget);
+      // La feuille se referme automatiquement et le panier redevient vide.
+      expect(find.text('Produit p1'), findsOneWidget); // toujours dans la grille
+      expect(find.text(AppStrings.cartPayButton), findsNothing);
+    },
+  );
 
-    await tester.tap(find.byIcon(Icons.delete_outline));
-    await tester.pumpAndSettle();
+  testWidgets(
+    'SalesScreen ouvre le dialogue de paiement et confirme',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      await pumpSalesScreen(tester, db: db, products: [sampleProduct()]);
 
-    expect(find.text('Produit p1'), findsNothing);
-    expect(find.text(AppStrings.cartEmptyTitle), findsOneWidget);
-  });
+      await addToCartFromGrid(tester);
 
-  testWidgets('SalesScreen ouvre le dialogue de paiement et confirme', (
-    tester,
-  ) async {
-    final db = AppDatabase.inMemory();
-    final settingsFake = _FakeSettingsRepository(db);
-    final saleFake = _FakeSaleRepository(db);
-    final stockFake = _FakeStockRepository(db);
-    final controller = CartController()
-      ..addProduct(sampleProduct(), stockScaled: 1000);
-    await tester.pumpWidget(
-      pumpWithCart(tester, controller, settingsFake, saleFake, stockFake),
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.cartPayButton));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text(AppStrings.cartPayButton));
-    await tester.pumpAndSettle();
+      expect(find.text(AppStrings.paymentTitle), findsOneWidget);
+      expect(find.text(AppStrings.paymentTotalLabel), findsOneWidget);
 
-    expect(find.text(AppStrings.paymentTitle), findsOneWidget);
-    expect(find.text(AppStrings.paymentTotalLabel), findsOneWidget);
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.labelText ==
+                  AppStrings.paymentAmountTenderedLabel,
+        ),
+        '5000',
+      );
+      await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is TextField &&
-            widget.decoration?.labelText ==
-                AppStrings.paymentAmountTenderedLabel,
-      ),
-      '5000',
-    );
-    await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.paymentConfirmButton));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text(AppStrings.paymentConfirmButton));
-    await tester.pumpAndSettle();
+      expect(find.text(AppStrings.paymentSuccess), findsOneWidget);
+      expect(find.text(AppStrings.cartPayButton), findsNothing);
+    },
+  );
 
-    expect(find.text(AppStrings.paymentSuccess), findsOneWidget);
-    expect(find.text(AppStrings.cartEmptyTitle), findsOneWidget);
-  });
+  testWidgets(
+    'SalesScreen pèse un produit au kilo : 250 g saisis via la feuille',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      await pumpSalesScreen(
+        tester,
+        db: db,
+        products: [
+          sampleProduct(
+            id: 'kg1',
+            unit: 'kg',
+            quantityScale: 1000,
+            salePriceMinor: 5000,
+          ),
+        ],
+      );
+
+      // Un produit au poids n'ajoute pas 1 kg d'office : la feuille de
+      // pesée s'ouvre d'abord.
+      await tester.tap(find.text('Produit kg1'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Quantité vendue en kg'), findsOneWidget);
+      expect(find.textContaining('Disponible : 1 kg'), findsOneWidget);
+      expect(find.text('50 g'), findsOneWidget);
+      expect(find.text('1 kg'), findsOneWidget);
+
+      await tester.tap(find.text('250 g'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Total :'), findsOneWidget);
+      expect(find.textContaining(RegExp('Ar 1.?250')), findsOneWidget);
+
+      await tester.tap(find.text('Ajouter au panier'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 article'), findsOneWidget);
+      // Badge de la carte : 0.25 au panier.
+      expect(find.text('0.25'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'SalesScreen refuse un poids supérieur au stock disponible',
+    (tester) async {
+      final db = AppDatabase.inMemory();
+      await pumpSalesScreen(
+        tester,
+        db: db,
+        products: [
+          sampleProduct(
+            id: 'kg2',
+            unit: 'kg',
+            quantityScale: 1000,
+            salePriceMinor: 5000,
+          ),
+        ],
+      );
+
+      await tester.tap(find.text('Produit kg2'));
+      await tester.pumpAndSettle();
+
+      // Stock factice : 1000 unités internes = 1 kg. 2 kg doivent être refusés.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Quantité en kg'),
+        '2',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ajouter au panier'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Stock insuffisant'), findsOneWidget);
+      // La feuille reste ouverte, le panier est toujours vide.
+      expect(find.text('Ajouter au panier'), findsOneWidget);
+      expect(find.textContaining('article'), findsNothing);
+    },
+  );
 }

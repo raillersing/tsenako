@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/app_shell.dart';
 import '../../../app/providers.dart';
@@ -32,8 +33,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final state = ref.watch(onboardingControllerProvider);
     final controller = ref.read(onboardingControllerProvider.notifier);
 
-    ref.listen(onboardingControllerProvider, (previous, next) {
+    ref.listen(onboardingControllerProvider, (previous, next) async {
       if (next.completed && mounted) {
+        // Le point d'entrée a pu mémoriser l'absence de magasin avant
+        // l'onboarding. Résoudre le magasin créé avant d'ouvrir les écrans
+        // métier évite des controllers liés à un storeId vide.
+        ref.invalidate(currentStoreProvider);
+        await ref.read(currentStoreProvider.future);
+        if (!context.mounted) return;
         Navigator.of(context).pushReplacement(
           MaterialPageRoute<void>(builder: (_) => const AppShell()),
         );
@@ -234,8 +241,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               leading: const Icon(Icons.date_range),
               title: const Text(AppStrings.fiscalYearStartTitle),
               subtitle: Text(
-                state.fiscalYearStart?.toIso8601String() ??
-                    'Début du mois courant',
+                state.fiscalYearStart == null
+                    ? 'Début du mois courant'
+                    : DateFormat('dd/MM/yyyy').format(state.fiscalYearStart!),
               ),
               trailing: const Icon(Icons.edit),
               onTap: () async {

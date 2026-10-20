@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../database/app_database.dart';
+import '../../import/presentation/import_preview_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'product_form_screen.dart';
 import 'products_list_controller.dart';
@@ -36,6 +37,13 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
       appBar: AppBar(
         title: const Text('Produits'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file_outlined),
+            tooltip: 'Importer (Excel)',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ImportInventoryScreen()),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             tooltip: 'Scanner un produit',

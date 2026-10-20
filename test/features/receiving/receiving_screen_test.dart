@@ -74,11 +74,26 @@ void main() {
       await tester.pumpWidget(wrap(const ReceivingScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Réception de stock'), findsOneWidget);
-      expect(find.text('Aucune ligne. Ajoutez un produit.'), findsOneWidget);
-      expect(find.text('Numéro de document'), findsOneWidget);
-      expect(find.text('Date de réception'), findsOneWidget);
-      expect(find.text('Valider la réception'), findsOneWidget);
+      expect(find.text('Réception'), findsOneWidget);
+      expect(find.text('Aucune ligne'), findsOneWidget);
+      expect(find.text('N° doc'), findsOneWidget);
+      expect(find.text('Date'), findsOneWidget);
+      expect(find.textContaining('Valider la réception'), findsOneWidget);
+    });
+
+    testWidgets('garde la validation visible sur un écran étroit', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await createStoreAndProduct();
+      await tester.pumpWidget(wrap(const ReceivingScreen()));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Valider la réception').hitTestable(),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), equals(null));
     });
 
     testWidgets('ajoute un produit depuis le sélecteur de produits', (
@@ -97,8 +112,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(product.name), findsOneWidget);
-      expect(find.text('Quantité'), findsOneWidget);
-      expect(find.text('Coût unitaire (Ar)'), findsOneWidget);
+      expect(find.textContaining('Qté'), findsOneWidget);
+      expect(find.text('Coût Ar'), findsOneWidget);
     });
 
     testWidgets('valide une réception et réinitialise le brouillon', (
@@ -117,11 +132,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Valider la réception'));
+      await tester.tap(find.textContaining('Valider la réception'));
       await tester.pumpAndSettle();
 
       expect(find.text('Réception enregistrée.'), findsOneWidget);
-      expect(find.text('Aucune ligne. Ajoutez un produit.'), findsOneWidget);
+      expect(find.text('Aucune ligne'), findsOneWidget);
     });
   });
 }

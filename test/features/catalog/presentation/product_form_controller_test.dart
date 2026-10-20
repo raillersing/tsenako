@@ -126,5 +126,43 @@ void main() {
       expect(editController.state.savedProduct!.name, 'Nouveau');
       expect(editController.state.error, isNull);
     });
+
+    test(
+      'met un code-barres scanné en attente sur un produit nouveau '
+      'et le rattache à l\'enregistrement',
+      () async {
+      final controller = ProductFormController(repository, storeId);
+      await Future.delayed(Duration.zero);
+
+      controller
+        ..setName('Huile 1L')
+        ..setInternalCode('HUILE-001')
+        ..setUnit('bte')
+        ..setSalePrice('9000');
+
+      await controller.addScannedBarcode('1234567890123');
+      await controller.addScannedBarcode('2345678901234');
+
+      expect(controller.state.pendingBarcodes, [
+        '1234567890123',
+        '2345678901234',
+      ]);
+
+      // Double scan : rejeté localement avec un message clair.
+      await controller.addScannedBarcode('1234567890123');
+      expect(controller.state.pendingBarcodes.length, 2);
+      expect(controller.state.barcodeError, isNotNull);
+
+      await controller.save();
+
+      expect(controller.state.savedProduct, isNotNull);
+      final barcodes = await repository.getBarcodes(
+        controller.state.savedProduct!.id,
+      );
+      expect(
+        barcodes.map((b) => b.rawCode).toSet(),
+        {'1234567890123', '2345678901234'},
+      );
+      });
   });
 }

@@ -228,5 +228,32 @@ void main() {
       expect(result.error, CartError.outOfStock);
       expect(controller.state.lines.first.quantityScaled, 1);
     });
+
+    test('incrémente et décrémente par pas de 50 g un produit au kilo', () async {
+      final product = await _createProduct(
+        db,
+        id: 'p12',
+        name: 'Riz kg',
+        internalCode: 'R001',
+        salePriceMinor: 5000,
+        quantityScale: 1000,
+      );
+
+      // Ajout pesé : 250 g.
+      controller.addProduct(product, quantityScaled: 250, stockScaled: 100000);
+      expect(controller.state.lines.first.quantityScaled, 250);
+
+      // Pas de 0,05 kg = 50 unités internes.
+      controller.incrementLine(0, stepScaled: 50, stockScaled: 100000);
+      expect(controller.state.lines.first.quantityScaled, 300);
+
+      controller.decrementLine(0, stepScaled: 50);
+      expect(controller.state.lines.first.quantityScaled, 250);
+
+      // Dernier pas : la ligne disparaît au lieu de devenir négative.
+      controller.setQuantity(0, 50, stockScaled: 100000);
+      controller.decrementLine(0, stepScaled: 50);
+      expect(controller.state.lines, isEmpty);
+    });
   });
 }

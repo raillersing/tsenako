@@ -9,7 +9,9 @@ import '../../backup/presentation/backup_screen.dart';
 import '../../cash/presentation/cash_journal_screen.dart';
 import '../../cash/presentation/cash_session_screen.dart';
 import '../../accounting/presentation/accounting_screen.dart';
+import '../../guide/presentation/guide_screen.dart';
 import '../../inventory/presentation/inventory_screen.dart';
+import '../../import/presentation/import_preview_screen.dart';
 import '../../receiving/presentation/receiving_screen.dart';
 import '../../reports/presentation/profit_report_screen.dart';
 
@@ -19,11 +21,25 @@ class MoreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeState = ref.watch(themePreferenceControllerProvider);
+    final marginTarget = ref.watch(marginTargetControllerProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Plus')),
       body: ListView(
         children: [
+          const _SectionHeader('Aide'),
+          ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text(
+              'Guide d\'utilisation',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            subtitle: const Text(
+              'Petites leçons illustrées : vendre, réceptionner, importer…',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(context, '/guide', const GuideScreen()),
+          ),
           const _SectionHeader('Apparence'),
           ListTile(
             leading: const Icon(Icons.brightness_6_outlined),
@@ -56,6 +72,21 @@ class MoreScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const _SectionHeader('Vente'),
+          ListTile(
+            leading: const Icon(Icons.percent),
+            title: const Text('Cible de marge'),
+            subtitle: const Text(
+              'Avertit quand la marge d\'un produit passe sous cette cible',
+            ),
+            trailing: Text(
+              '$marginTarget %',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            onTap: () => _editMarginTarget(context, ref, marginTarget),
+          ),
           const _SectionHeader('Stock'),
           ListTile(
             leading: const Icon(Icons.inventory_2_outlined),
@@ -68,6 +99,17 @@ class MoreScreen extends ConsumerWidget {
             title: const Text('Inventaire'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _push(context, '/inventory', const InventoryScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.upload_file_outlined),
+            title: const Text('Importer un inventaire (Excel)'),
+            subtitle: const Text('Produits, prix et stock initial depuis un .xlsx'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(
+              context,
+              '/import-inventory',
+              const ImportInventoryScreen(),
+            ),
           ),
           const _SectionHeader('Reporting'),
           ListTile(
@@ -119,6 +161,55 @@ class MoreScreen extends ConsumerWidget {
       GoRouter.of(context).push(location);
     } catch (_) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => fallback));
+    }
+  }
+
+  /// Édition de la cible de marge : slider 0–100 %, persistée immédiatement.
+  Future<void> _editMarginTarget(
+    BuildContext context,
+    WidgetRef ref,
+    int current,
+  ) async {
+    var value = current.toDouble();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setState) => AlertDialog(
+          title: const Text('Cible de marge'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${value.round()} %',
+                style: Theme.of(dialogContext).textTheme.headlineSmall,
+              ),
+              Slider(
+                value: value,
+                min: 0,
+                max: 100,
+                divisions: 20,
+                label: '${value.round()} %',
+                onChanged: (v) => setState(() => value = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Annuler'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Enregistrer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await ref.read(marginTargetControllerProvider.notifier).setTarget(
+        value.round(),
+      );
     }
   }
 

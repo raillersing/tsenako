@@ -99,8 +99,8 @@ void main() {
       expect(find.text(AppStrings.homeLabel), findsOneWidget);
       // bento v4: CA ink + bento grid remplace les 4 cards
       expect(find.textContaining('Chiffre'), findsOneWidget);
-      expect(find.textContaining('Trésorerie'), findsOneWidget);
-      expect(find.text('Épicerie ultra-rapide'), findsOneWidget);
+      expect(find.textContaining('Valeur du stock'), findsOneWidget);
+      expect(find.text('Votre magasin'), findsOneWidget);
     });
 
     testWidgets('affiche la valeur du stock', (tester) async {
@@ -118,6 +118,29 @@ void main() {
       expect(find.text('Alertes'), findsWidgets);
       expect(find.text('Produits'), findsOneWidget);
       expect(find.text('Scanner'), findsOneWidget);
+    });
+
+    testWidgets('reste lisible sur un téléphone étroit avec texte agrandi', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.4)),
+              child: child!,
+            ),
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Valeur du stock'), findsOneWidget);
+      expect(tester.takeException(), equals(null));
     });
   });
 }

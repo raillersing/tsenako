@@ -208,6 +208,13 @@ void main() {
       final now = TimeUtils.nowUtc();
       final batchA = IdUtils.newId();
       final batchB = IdUtils.newId();
+      // Dates d'expiration relatives a aujourd'hui : la logique FEFO filtre
+      // les lots expires, la fixture "proche" doit donc rester valide.
+      DateTime daysFromNow(int days) {
+        final base = DateTime.now();
+        final today = DateTime(base.year, base.month, base.day);
+        return today.add(Duration(days: days));
+      }
 
       await db
           .into(db.stockBatches)
@@ -215,7 +222,7 @@ void main() {
             StockBatchesCompanion.insert(
               id: batchA,
               productId: product.id,
-              expiryDate: Value(DateTime(2026, 9, 1)),
+              expiryDate: Value(daysFromNow(20)),
               receivedDate: DateTime(2026, 8, 20),
               createdAtUtc: now,
             ),
@@ -226,7 +233,7 @@ void main() {
             StockBatchesCompanion.insert(
               id: batchB,
               productId: product.id,
-              expiryDate: Value(DateTime(2026, 8, 29)),
+              expiryDate: Value(daysFromNow(5)),
               receivedDate: DateTime(2026, 8, 15),
               createdAtUtc: now,
             ),

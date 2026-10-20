@@ -8,6 +8,8 @@ import '../features/cash/presentation/cash_journal_screen.dart';
 import '../features/cash/presentation/cash_session_screen.dart';
 import '../features/catalog/presentation/categories_list_screen.dart';
 import '../features/inventory/presentation/inventory_screen.dart';
+import '../features/import/presentation/import_preview_screen.dart';
+import '../features/guide/presentation/guide_screen.dart';
 import '../features/receiving/presentation/receiving_screen.dart';
 import '../features/reports/presentation/profit_report_screen.dart';
 import '../features/home/presentation/home_screen.dart';
@@ -38,6 +40,8 @@ GoRouter buildRouter() {
       ),
       GoRoute(path: '/receiving', builder: (context, state) => const ReceivingScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/inventory', builder: (context, state) => const InventoryScreen(), parentNavigatorKey: _rootNavigatorKey),
+      GoRoute(path: '/import-inventory', builder: (context, state) => const ImportInventoryScreen(), parentNavigatorKey: _rootNavigatorKey),
+      GoRoute(path: '/guide', builder: (context, state) => const GuideScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/report', builder: (context, state) => const ProfitReportScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/backup', builder: (context, state) => const BackupScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/cash/journal', builder: (context, state) => const CashJournalScreen(), parentNavigatorKey: _rootNavigatorKey),

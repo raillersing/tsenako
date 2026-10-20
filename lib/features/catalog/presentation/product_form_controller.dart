@@ -18,6 +18,9 @@ class ProductFormState {
     this.quantityScale = 1000,
     this.trackExpiry = false,
     this.categories = const [],
+    this.barcodes = const [],
+    this.pendingBarcodes = const [],
+    this.barcodeError,
     this.saving = false,
     this.error,
     this.savedProduct,
@@ -33,6 +36,14 @@ class ProductFormState {
   final int quantityScale;
   final bool trackExpiry;
   final List<Category> categories;
+
+  /// Codes-barres enregistrés (produit existant uniquement).
+  final List<ProductBarcode> barcodes;
+
+  /// Codes-barres scannés non encore attachés (produit nouveau, à la création).
+  final List<String> pendingBarcodes;
+  final String? barcodeError;
+
   final bool saving;
   final String? error;
   final Product? savedProduct;
@@ -48,6 +59,9 @@ class ProductFormState {
     int? quantityScale,
     bool? trackExpiry,
     List<Category>? categories,
+    List<ProductBarcode>? barcodes,
+    List<String>? pendingBarcodes,
+    String? barcodeError,
     bool? saving,
     String? error,
     Product? savedProduct,
@@ -63,6 +77,9 @@ class ProductFormState {
       quantityScale: quantityScale ?? this.quantityScale,
       trackExpiry: trackExpiry ?? this.trackExpiry,
       categories: categories ?? this.categories,
+      barcodes: barcodes ?? this.barcodes,
+      pendingBarcodes: pendingBarcodes ?? this.pendingBarcodes,
+      barcodeError: barcodeError,
       saving: saving ?? this.saving,
       error: error,
       savedProduct: savedProduct ?? this.savedProduct,
@@ -109,8 +126,23 @@ class ProductFormState {
 
 /// Controller du formulaire produit.
 class ProductFormController extends StateNotifier<ProductFormState> {
-  ProductFormController(this._repository, this._storeId, {this.product})
-    : super(const ProductFormState()) {
+  ProductFormController(
+    this._repository,
+    this._storeId, {
+    this.product,
+    this.initialBarcode,
+  }) : super(
+         ProductFormState(
+           name: product?.name ?? '',
+           internalCode: product?.internalCode ?? '',
+           unit: product?.unit ?? '',
+           salePrice: product?.salePriceMinor.toString() ?? '',
+           imageUrl: product?.imageUrl,
+           categoryId: product?.categoryId,
+           quantityScale: product?.quantityScale ?? 1000,
+           trackExpiry: product?.trackExpiry ?? false,
+         ),
+       ) {
     _initialize();
   }
 
@@ -118,25 +150,29 @@ class ProductFormController extends StateNotifier<ProductFormState> {
   final String _storeId;
   final Product? product;
 
+  /// Code-barres scanné avant l'ouverture (produit nouveau) : posé dans
+  /// [_initialize] pour survivre aux recréations du controller.
+  final String? initialBarcode;
+
   Future<void> _initialize() async {
     final categories = await _repository.listCategories(_storeId);
     if (!mounted) return;
     if (product != null) {
       final p = product!;
+      final barcodes = await _repository.getBarcodes(p.id);
+      if (!mounted) return;
       state = state.copyWith(
-        name: p.name,
-        internalCode: p.internalCode,
-        unit: p.unit,
-        salePrice: p.salePriceMinor.toString(),
-        costPrice: '',
-        imageUrl: p.imageUrl,
-        categoryId: p.categoryId,
-        quantityScale: p.quantityScale,
-        trackExpiry: p.trackExpiry,
         categories: categories,
+        barcodes: barcodes.where((b) => b.active).toList(),
       );
     } else {
-      state = state.copyWith(categories: categories);
+      final initial = initialBarcode;
+      state = state.copyWith(
+        categories: categories,
+        pendingBarcodes: initial == null || initial.trim().isEmpty
+            ? null
+            : [initial.trim()],
+      );
     }
   }
 
@@ -176,6 +212,82 @@ class ProductFormController extends StateNotifier<ProductFormState> {
     state = state.copyWith(trackExpiry: value, error: null);
   }
 
+  void setBarcodeError(String? message) {
+    state = state.copyWith(barcodeError: message);
+  }
+
+  /// Rattache un code-barres scanné. Produit existant : enregistrement
+  /// immédiat. Produit nouveau : mis en attente jusqu'à [save].
+  Future<void> addScannedBarcode(String rawCode) async {
+    final cleaned = rawCode.trim();
+    if (cleaned.isEmpty) return;
+
+    final knownCodes = {
+      ...state.barcodes.map((b) => b.rawCode),
+      ...state.pendingBarcodes,
+    };
+    if (knownCodes.contains(cleaned)) {
+      state = state.copyWith(
+        barcodeError: 'Ce code-barres est déjà attaché à ce produit.',
+      );
+      return;
+    }
+
+    if (product == null) {
+      state = state.copyWith(
+        pendingBarcodes: [...state.pendingBarcodes, cleaned],
+        barcodeError: null,
+      );
+      return;
+    }
+
+    final result = await _repository.addBarcode(
+      productId: product!.id,
+      rawCode: cleaned,
+    );
+    if (!mounted) return;
+    result.when(
+      success: (barcode) {
+        state = state.copyWith(barcodes: [...state.barcodes, barcode]);
+      },
+      failure: (error) {
+        state = state.copyWith(
+          barcodeError: error == ProductError.barcodeDuplicate
+              ? 'Ce code-barres est déjà utilisé par un autre produit.'
+              : 'Impossible d’ajouter ce code-barres.',
+        );
+      },
+    );
+  }
+
+  /// Retire un code-barres en attente (produit nouveau).
+  void removePendingBarcode(String rawCode) {
+    state = state.copyWith(
+      pendingBarcodes: state.pendingBarcodes
+          .where((c) => c != rawCode)
+          .toList(),
+      barcodeError: null,
+    );
+  }
+
+  /// Désactive un code-barres enregistré (produit existant).
+  Future<void> deactivateBarcode(ProductBarcode barcode) async {
+    final result = await _repository.deactivateBarcode(barcode.id);
+    if (!mounted) return;
+    result.when(
+      success: (_) {
+        state = state.copyWith(
+          barcodes: state.barcodes.where((b) => b.id != barcode.id).toList(),
+        );
+      },
+      failure: (_) {
+        state = state.copyWith(
+          barcodeError: 'Impossible de retirer ce code-barres.',
+        );
+      },
+    );
+  }
+
   Future<void> save() async {
     if (state.saving || !state.isValid) return;
 
@@ -210,16 +322,23 @@ class ProductFormController extends StateNotifier<ProductFormState> {
       );
     }
 
-    result.when(
-      success: (p) {
-        if (!mounted) return;
-        state = state.copyWith(saving: false, savedProduct: p);
-      },
-      failure: (error) {
-        if (!mounted) return;
-        state = state.copyWith(saving: false, error: _errorMessage(error));
-      },
-    );
+    if (result.isSuccess) {
+      // Produit nouveau : rattache les codes-barres scannés en attente.
+      // Hors du callback `when` : les écritures doivent être attendues
+      // avant de signaler l'enregistrement au formulaire.
+      if (product == null && state.pendingBarcodes.isNotEmpty) {
+        final created = (result as Success<Product, ProductError>).value;
+        for (final raw in state.pendingBarcodes) {
+          await _repository.addBarcode(productId: created.id, rawCode: raw);
+        }
+      }
+      if (!mounted) return;
+      state = state.copyWith(saving: false, savedProduct: result.value!);
+    } else {
+      final error = (result as Failure<Product, ProductError>).error;
+      if (!mounted) return;
+      state = state.copyWith(saving: false, error: _errorMessage(error));
+    }
   }
 
   String _errorMessage(ProductError error) {

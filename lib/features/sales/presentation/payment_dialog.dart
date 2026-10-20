@@ -95,6 +95,18 @@ class _PaymentDialogState extends State<PaymentDialog> {
                 _error = null;
               }),
             ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ActionChip(
+                avatar: const Icon(Icons.check_circle_outline, size: 18),
+                label: const Text('Montant exact'),
+                onPressed: () => setState(() {
+                  _amountController.text = widget.totalMinor.toString();
+                  _error = null;
+                }),
+              ),
+            ),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(
@@ -124,8 +136,11 @@ class _PaymentDialogState extends State<PaymentDialog> {
   }
 
   Widget _buildTotalRow(String total) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
       children: [
         Text(
           AppStrings.paymentTotalLabel,
@@ -146,21 +161,32 @@ class _PaymentDialogState extends State<PaymentDialog> {
     }
 
     return DropdownButtonFormField<CashAccount>(
+      isExpanded: true,
       initialValue: _selectedAccount,
       decoration: const InputDecoration(
         labelText: AppStrings.paymentCashAccountLabel,
         border: OutlineInputBorder(),
       ),
       items: widget.cashAccounts.map((account) {
-        return DropdownMenuItem(value: account, child: Text(account.name));
+        return DropdownMenuItem(
+          value: account,
+          child: Text(
+            account.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
       }).toList(),
       onChanged: (account) => setState(() => _selectedAccount = account),
     );
   }
 
   Widget _buildChangeRow(Money change) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      runSpacing: 4,
       children: [
         Text(
           AppStrings.paymentChangeLabel,

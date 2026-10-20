@@ -15,6 +15,7 @@ import '../features/catalog/presentation/categories_list_controller.dart';
 import '../features/catalog/presentation/product_form_controller.dart';
 import '../features/catalog/presentation/products_list_controller.dart';
 import '../features/home/presentation/home_controller.dart';
+import '../features/import/data/inventory_import_service.dart';
 import '../features/inventory/presentation/inventory_controller.dart';
 import '../features/onboarding/data/settings_repository.dart';
 import '../features/sales/data/sale_repository.dart';
@@ -22,6 +23,7 @@ import '../features/onboarding/presentation/onboarding_controller.dart';
 import '../features/pin_login/presentation/pin_login_controller.dart';
 import '../features/sales/domain/cart_model.dart';
 import '../features/sales/presentation/cart_controller.dart';
+import 'margin_target_controller.dart';
 import 'theme_controller.dart';
 
 /// Database unique du provider tree.
@@ -59,6 +61,11 @@ final stockReceiptRepositoryProvider = Provider<StockReceiptRepository>((ref) {
 /// Repository de stock (lecture/écriture append-only par lots).
 final stockRepositoryProvider = Provider<StockRepository>((ref) {
   return StockRepository(ref.watch(databaseProvider));
+});
+
+/// Service d'import d'inventaire depuis Excel.
+final inventoryImportServiceProvider = Provider<InventoryImportService>((ref) {
+  return InventoryImportService(ref.watch(databaseProvider));
 });
 
 /// Repository des alertes de stock et de péremption.
@@ -234,15 +241,32 @@ final productsListControllerProvider =
     });
 
 /// Controller du formulaire produit.
+/// Clé famille : (produit édité, code-barres initial pré-scanné) — le code
+/// fait partie de la clé pour survivre à une recréation du controller
+/// quand `currentStoreProvider` se résout (provider autoDispose).
 final productFormControllerProvider = StateNotifierProvider.autoDispose
-    .family<ProductFormController, ProductFormState, Product?>((ref, product) {
+    .family<ProductFormController, ProductFormState, (Product?, String?)>((
+      ref,
+      args,
+    ) {
+      final (product, initialBarcode) = args;
       final repository = ref.watch(productRepositoryProvider);
       final storeAsync = ref.watch(currentStoreProvider);
       final store = storeAsync.valueOrNull;
       if (store == null) {
-        return ProductFormController(repository, '');
+        return ProductFormController(
+          repository,
+          '',
+          product: product,
+          initialBarcode: initialBarcode,
+        );
       }
-      return ProductFormController(repository, store.id, product: product);
+      return ProductFormController(
+        repository,
+        store.id,
+        product: product,
+        initialBarcode: initialBarcode,
+      );
     });
 
 /// Controller du panier de vente.
@@ -279,4 +303,10 @@ final themePreferenceControllerProvider =
       ref,
     ) {
       return ThemePreferenceController(ref.watch(settingsRepositoryProvider));
+    });
+
+/// Controller de la cible de marge du magasin (fiche produit + réglages).
+final marginTargetControllerProvider =
+    StateNotifierProvider<MarginTargetController, int>((ref) {
+      return MarginTargetController(ref.watch(settingsRepositoryProvider));
     });

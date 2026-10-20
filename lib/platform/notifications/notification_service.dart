@@ -18,7 +18,10 @@ class NotificationService {
     try {
       tz.initializeTimeZones();
       const android = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const settings = InitializationSettings(android: android);
+      const settings = InitializationSettings(
+        android: android,
+        iOS: DarwinInitializationSettings(),
+      );
       await _plugin.initialize(settings);
       _initialized = true;
     } catch (_) {
@@ -29,6 +32,19 @@ class NotificationService {
 
   Future<bool> requestPermission() async {
     try {
+      await initialize();
+      final iosImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (iosImpl != null) {
+        return await iosImpl.requestPermissions(
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            false;
+      }
       final androidImpl = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -47,6 +63,7 @@ class NotificationService {
   }) async {
     await initialize();
     const details = NotificationDetails(
+      iOS: DarwinNotificationDetails(),
       android: AndroidNotificationDetails(
         'tsenako_alerts',
         'Alertes Tsenako',
@@ -69,6 +86,7 @@ class NotificationService {
       if (expiringCount == 0 && stockCount == 0) return;
 
       const details = NotificationDetails(
+        iOS: DarwinNotificationDetails(),
         android: AndroidNotificationDetails(
           'tsenako_daily',
           'Résumé quotidien Tsenako',

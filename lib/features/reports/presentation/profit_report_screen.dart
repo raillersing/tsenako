@@ -114,32 +114,199 @@ class _ReportTabBody extends ConsumerWidget {
   }
 }
 
+/// Granularite du graphe d'evolution : les buckets sont calcules depuis les
+/// ventes reelles de la periode, jamais generees pseudo-aleatoirement.
+enum _Grain { hour, day, month, year }
+
 class _EvolutionBars extends StatelessWidget {
   const _EvolutionBars({required this.report, required this.mode});
+
   final ProfitReport report;
   final _ReportMode mode;
+
+  static const _monthLabels = [
+    'Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin',
+    'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc',
+  ];
+
+  int get _windowDays =>
+      DateTime(report.end.year, report.end.month, report.end.day)
+          .difference(DateTime(report.start.year, report.start.month, report.start.day))
+          .inDays +
+      1;
+
+  int _expectedBuckets(_Grain g) => switch (g) {
+    _Grain.hour => 24,
+    _Grain.day => _windowDays,
+    _Grain.month =>
+      (report.end.year - report.start.year) * 12 + report.end.month - report.start.month + 1,
+    _Grain.year => report.end.year - report.start.year + 1,
+  };
+
+  /// Choisit la granularite selon l'onglet, puis degrade vers la granularite
+  /// plus large tant que la fenetre produirait plus de 31 buckets.
+  _Grain get _grain {
+    final candidates = switch (mode) {
+      _ReportMode.daily => const [_Grain.hour, _Grain.day, _Grain.month, _Grain.year],
+      _ReportMode.weekly => const [_Grain.day, _Grain.month, _Grain.year],
+      _ReportMode.monthly => const [_Grain.day, _Grain.month, _Grain.year],
+      _ReportMode.yearly => const [_Grain.month, _Grain.year],
+    };
+    return candidates.firstWhere(
+      (g) => _expectedBuckets(g) <= 31,
+      orElse: () => _Grain.year,
+    );
+  }
+
+  String _grainLabel(_Grain g) => switch (g) {
+    _Grain.hour => 'CA par heure',
+    _Grain.day => 'CA par jour',
+    _Grain.month => 'CA par mois',
+    _Grain.year => 'CA par année',
+  };
+
+  int _revenueWhere(bool Function(DateTime) test) {
+    var sum = 0;
+    for (final s in report.sales) {
+      if (test(s.saleDate)) sum += s.revenue;
+    }
+    return sum;
+  }
+
+  List<({String label, int revenue})> _buckets(_Grain grain) {
+    switch (grain) {
+      case _Grain.hour:
+        return List.generate(
+          24,
+          (h) => (
+            label: h % 3 == 0 ? '$h h' : '',
+            revenue: _revenueWhere((d) => d.hour == h),
+          ),
+        );
+      case _Grain.day:
+        final start = DateTime(report.start.year, report.start.month, report.start.day);
+        final end = DateTime(report.end.year, report.end.month, report.end.day);
+        final showAll = _windowDays <= 7;
+        final buckets = <({String label, int revenue})>[];
+        for (var d = start; !d.isAfter(end); d = d.add(const Duration(days: 1))) {
+          final label = showAll || d.day % 5 == 0 || d == end ? '${d.day}/${d.month}' : '';
+          buckets.add((
+            label: label,
+            revenue: _revenueWhere((s) =>
+                s.year == d.year && s.month == d.month && s.day == d.day),
+          ));
+        }
+        return buckets;
+      case _Grain.month:
+        final buckets = <({String label, int revenue})>[];
+        var m = DateTime(report.start.year, report.start.month, 1);
+        final last = DateTime(report.end.year, report.end.month, 1);
+        while (true) {
+          final showYear = m.month == 1 || m == last;
+          buckets.add((
+            label: showYear ? '${_monthLabels[m.month - 1]} ${m.year}' : _monthLabels[m.month - 1],
+            revenue: _revenueWhere((s) => s.year == m.year && s.month == m.month),
+          ));
+          if (m == last) break;
+          m = DateTime(m.year, m.month + 1, 1);
+        }
+        return buckets;
+      case _Grain.year:
+        return [
+          for (var y = report.start.year; y <= report.end.year; y++)
+            (label: '$y', revenue: _revenueWhere((s) => s.year == y)),
+        ];
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final label = switch (mode) { _ReportMode.daily => '7 derniers jours', _ReportMode.weekly => '4 dernières semaines', _ReportMode.monthly => '12 derniers mois', _ReportMode.yearly => 'Annuel' };
-    final count = switch (mode) { _ReportMode.daily => 7, _ReportMode.weekly => 4, _ReportMode.monthly => 12, _ReportMode.yearly => 6 };
-    final total = report.revenue;
-    final seeds = report.topByQuantity.isEmpty ? List.generate(count, (i) => 1.0) : List.generate(count, (i) => (report.topByQuantity[i % report.topByQuantity.length].quantityScaled.toDouble() + 1) % 5 + 1);
-    final sumSeeds = seeds.fold<double>(0, (a, b) => a + b);
-    final values = seeds.map((s) => total > 0 ? (s / sumSeeds) * total : 0.0).toList();
+    if (report.sales.isEmpty) {
+      return Card(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'Aucune vente sur la période sélectionnée — pas d\'évolution à afficher.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+    final grain = _grain;
+    final buckets = _buckets(grain);
+    final width = buckets.length > 12 ? 6.0 : 12.0;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 12),
-        SizedBox(height: 120, child: BarChart(BarChartData(
-          barGroups: [for (int i = 0; i < values.length; i++) BarChartGroupData(x: i, barRods: [BarChartRodData(toY: values[i].toDouble(), color: Theme.of(context).colorScheme.primary, width: count > 7 ? 8 : 14, borderRadius: BorderRadius.circular(4))])],
-          titlesData: FlTitlesData(leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)), rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)), topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)), bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, getTitlesWidget: (v, _) { final idx = v.toInt(); if (idx < 0 || idx >= count) return const SizedBox(); return Padding(padding: const EdgeInsets.only(top: 4), child: Text('${idx + 1}', style: const TextStyle(fontSize: 9))); }))),
-          gridData: FlGridData(show: false),
-          borderData: FlBorderData(show: false),
-        ))),
-        const SizedBox(height: 6),
-        Text('CA total ${Money.formatMinor(report.revenue)} • ${Money.formatMinor(report.grossProfit)} marge', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      ])),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _grainLabel(grain),
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 120,
+              child: BarChart(
+                BarChartData(
+                  barGroups: [
+                    for (int i = 0; i < buckets.length; i++)
+                      BarChartGroupData(
+                        x: i,
+                        barRods: [
+                          BarChartRodData(
+                            toY: buckets[i].revenue.toDouble(),
+                            color: Theme.of(context).colorScheme.primary,
+                            width: width,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ],
+                      ),
+                  ],
+                  titlesData: FlTitlesData(
+                    leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 22,
+                        getTitlesWidget: (v, _) {
+                          final idx = v.toInt();
+                          if (idx < 0 || idx >= buckets.length) return const SizedBox();
+                          final label = buckets[idx].label;
+                          if (label.isEmpty) return const SizedBox();
+                          return Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              label,
+                              style: TextStyle(fontSize: 9, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  gridData: FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'CA total ${Money.formatMinor(report.revenue)} • ${Money.formatMinor(report.grossProfit)} marge',
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

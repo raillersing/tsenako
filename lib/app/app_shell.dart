@@ -38,16 +38,22 @@ class _AppShellState extends State<AppShell> {
       else setState(() => index = i);
     }
     final body = shell ?? IndexedStack(index: index, children: _pages);
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: ProtoColors.bg,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(center: Alignment(0, -0.8), radius: 1.2, colors: [Color(0xFFEAF7EF), Color(0xFFFCFCF9)], stops: [0.0, 0.6]),
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.8),
+            radius: 1.2,
+            colors: isLight
+                ? const [Color(0xFFEAF7EF), Color(0xFFFCFCF9)]
+                : [scheme.primary.withValues(alpha: 0.08), scheme.surface],
+            stops: const [0.0, 0.6],
+          ),
         ),
         child: SafeArea(
           child: Column(children: [
-            const ProtoNotch(),
-            const ProtoAppBar(),
             Expanded(child: body),
             ProtoBottomNav(currentIndex: idx, onTap: onTap),
           ]),
