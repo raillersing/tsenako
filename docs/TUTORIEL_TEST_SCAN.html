@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsenako · Tester le scan téléphone–PC</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f2;color:#17332a;font:1rem/1.65 system-ui,sans-serif}
+main{max-width:52rem;margin:auto;padding:1rem}header,section{padding:clamp(1rem,4vw,2rem);border-radius:1rem;margin-bottom:1rem}
+header{background:#123b30;color:#fff}header p{color:#d8eadc}section{background:white;border:1px solid #d6e3da}
+h1,h2,h3{line-height:1.2;margin-top:0}h1{font-size:clamp(2rem,6vw,3rem)}h2{font-size:1.45rem}
+a{color:#125943}a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #a85000;outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}nav a,.button{display:inline-block;padding:.48rem .85rem;border-radius:.55rem;background:#e0f1e5;font-weight:650}
+code{overflow-wrap:anywhere;background:#edf3ee;padding:.12em .25em}li{margin:.4rem 0}
+.expected{background:#eef7ef;border-left:4px solid #34825a;padding:.7rem .9rem}
+label{display:block;padding:.35rem 0}input[type=checkbox]{width:1.2rem;height:1.2rem;vertical-align:middle;accent-color:#22654b}
+textarea{width:100%;font:inherit;padding:.6rem}summary{cursor:pointer;font-weight:700}details+details{margin-top:.75rem}
+@media print{body,header,section{background:white;color:black}header p{color:black}nav{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body><main>
+<header><p>TSENAKO · GUIDE DE TEST</p><h1>Scanner sur le téléphone, suivre sur le PC</h1><p>Un parcours guidé pour Android ou iPhone, avec le magasin fictif du pilote.</p></header>
+<nav aria-label="Sommaire"><a href="#pc">Préparer le PC</a><a href="#telephone">Préparer le téléphone</a><a href="#association">Associer</a><a href="#essais">Tester</a><a href="#android">Caisse Android</a><a href="#aide">Dépanner</a></nav>
+<section id="pret">
+<h2>Avant de commencer</h2>
+<p>Prends le PC du magasin, un téléphone de test et deux emballages avec des codes-barres. Fais tous les essais dans <strong>Magasin PILOTE FICTIF</strong>.</p>
+<ul>
+<li><strong>À préparer sur le PC.</strong> Demande à la personne qui prépare le test de vérifier le scanner depuis Windows et de te donner son adresse actuelle. Le PC ouvre déjà la caisse, mais le scanner utilisait l’ancienne adresse Wi-Fi lors du dernier contrôle. Si la page du scanner ne s’ouvre pas, tu peux essayer le panier et la recherche sur le PC en attendant.</li>
+<li><strong>À faire sur le téléphone.</strong> Approuve le certificat fourni, ouvre le QR et autorise la caméra quand le navigateur le demande. Garde le téléphone près du PC pour comparer les codes.</li>
+</ul>
+</section>
+<section id="pc">
+<h2>1. Ouvrir Tsenako sur le PC</h2>
+<p>Connecte le PC et le téléphone au même Wi-Fi. Prépare un emballage portant un code-barres et garde ce guide ouvert sur le PC.</p>
+<p><a class="button" href="http://127.0.0.1:3027/login">Ouvrir Tsenako sur le PC</a></p>
+<p>Sélectionne <strong>Magasin PILOTE FICTIF</strong>. Récupère le PIN dans <code>~/.local/share/tsenako-pilot-20261122/identifiants.txt</code> sur le PC. Après connexion, clique sur <strong>Ouvrir la caisse</strong>. Ajoute deux produits fictifs au panier et note le total. Dans la caisse, repère <strong>Associer un téléphone</strong> à côté de <strong>Scanner sur cet appareil</strong>.</p>
+<p class="expected"><strong>Résultat attendu.</strong> Le tableau de bord affiche le magasin fictif. Si la page ne s’ouvre pas, consulte <a href="#aide">le dépannage</a> avant de continuer.</p>
+</section>
+<section id="telephone">
+<h2>2. Préparer le téléphone</h2>
+<p>Depuis le PC, transfère uniquement le certificat public <code>tsenako-pilot-root.crt</code>, situé dans <code>%LOCALAPPDATA%\Tsenako\PilotScan20261122</code>, par un canal de confiance. Vérifie son empreinte SHA-256 sur le PC avant le transfert. <code>5B:0B:B5:9B:85:EE:27:10:66:41:7D:76:F5:F6:51:A6:7E:3F:B2:4D:93:40:20:41:7E:DE:CA:DD:51:9E:62:B0</code>. Installe cette autorité uniquement sur un appareil de test et retire-la à la fin.</p>
+<details open><summary>Android · Chrome</summary><p>Dans les réglages, recherche <strong>Installer un certificat</strong>, puis choisis <strong>Certificat d’autorité de certification</strong> et sélectionne le fichier transféré. Les intitulés varient selon le modèle.</p></details>
+<details open><summary>iPhone · Safari</summary><p>Ouvre le fichier, puis installe le profil téléchargé dans les réglages. Va ensuite dans <strong>Réglages → Général → Informations → Réglages des certificats</strong> et active la confiance totale pour cette autorité de test.</p></details>
+<p>Ouvre l’adresse HTTPS du scanner que la personne qui prépare le test t’a donnée. Vérifie que le QR ouvre le même site. Si le navigateur affiche un avertissement, arrête-toi à cette étape et signale le message.</p>
+<p class="expected"><strong>Résultat attendu.</strong> La page <em>Scanner un produit</em> s’ouvre sans avertissement de certificat. Sans QR actif, elle peut demander une nouvelle association.</p>
+</section>
+<section id="association">
+<h2>3. Associer les deux appareils</h2>
+<ol><li>Sur le PC, clique sur <strong>Associer un téléphone</strong> pour afficher le QR.</li><li>Scanne le QR avec l’appareil photo du téléphone et ouvre le lien dans Chrome ou Safari. Le QR expire après deux minutes.</li><li>Compare le nom du magasin et le code à six chiffres sur les deux appareils. Sur le PC, clique sur <strong>Les codes correspondent</strong> si les codes sont identiques.</li></ol>
+<label><input type="checkbox"> Le téléphone affiche « Téléphone associé ».</label>
+</section>
+<section id="essais">
+<h2>4. Exécuter les essais</h2>
+<h3>Produit connu, produit inconnu et caméra</h3>
+<p>Sur le téléphone, saisis <code>4006381333931</code> et appuie sur <strong>Envoyer</strong>. Pour tester la caméra, ajoute au catalogue du pilote le code d’un emballage que tu as sous la main. Appuie sur <strong>Démarrer la caméra</strong>, autorise l’accès et présente le code. Essaie aussi un emballage dont le code est absent du catalogue.</p>
+<label><input type="checkbox"> Le produit connu apparaît sur le téléphone et dans les lectures du PC.</label>
+<label><input type="checkbox"> Le code absent est signalé comme « Produit inconnu ».</label>
+<h3>Coupure et reprise</h3>
+<p>Garde le scanner ouvert. Coupe le Wi-Fi et les données mobiles sur le téléphone, puis saisis <code>12345678</code>. Rétablis le Wi-Fi et attends quelques secondes. Garde la même session pendant tout l’essai.</p>
+<label><input type="checkbox"> Le scan passe de l’état en attente à une seule nouvelle lecture sur le PC.</label>
+<h3>Retour à la caisse et correction du panier</h3>
+<p>Clique sur <strong>Retour à la caisse</strong> depuis l’écran d’association. Vérifie le panier après le retour, puis recharge la page. Essaie <strong>+</strong>, <strong>−</strong> et <strong>Supprimer</strong> sur le premier produit. Cherche ensuite un terme absent et clique sur <strong>Effacer la recherche</strong>.</p>
+<label><input type="checkbox"> Le panier revient intact. Les commandes modifient uniquement la ligne choisie et le total suit. Effacer la recherche réaffiche le catalogue sans vider le panier.</label>
+<h3>Réception et vente sur le PC</h3>
+<p>Note le stock affiché d’un produit fictif. Réceptionne deux unités de ce produit, puis vends-en une. Si nécessaire, ouvre d’abord une session de caisse. Vérifie le prix avant de confirmer la vente.</p>
+<label><input type="checkbox"> Le stock final vaut le stock de départ + 1 et le montant de la vente correspond au prix d’une unité.</label>
+<h3>Fin de la liaison</h3>
+<p>Retourne à l’écran d’association depuis la caisse et clique sur <strong>Terminer la liaison</strong>. Sur le téléphone, essaie d’envoyer un nouveau code, puis retire le certificat de test des réglages.</p>
+<label><input type="checkbox"> Le nouveau scan est refusé et aucune lecture supplémentaire n’apparaît sur le PC.</label>
+<label for="notes">Notes d’essai (appareil, navigateur et résultat)</label>
+<textarea id="notes" rows="4" placeholder="Les notes restent sur cette page tant qu’elle est ouverte. Copie-les avant de la fermer."></textarea>
+</section>
+<section id="android">
+<h2>Essai séparé de la caisse Android</h2>
+<p>Le scanner ouvert dans Chrome ou Safari envoie des lectures au PC. Pour enregistrer une vente hors ligne, il faut l’application de caisse installée et reliée au magasin fictif.</p>
+<p><strong>Prêt à tester quand le gérant voit la caisse Android dans « Caisses &amp; quotas »</strong> et confirme qu’elle a reçu un quota pour le produit d’essai. L’enrôlement depuis l’application reste à préparer. Si la caisse ne figure pas dans la liste ou n’a pas de quota, passe aux essais web.</p>
+<ol>
+<li>Note le produit, le stock et le montant de la vente fictive. Coupe le Wi-Fi et les données mobiles sur la caisse Android.</li>
+<li>Enregistre la vente dans l’application. Vérifie que la caisse annonce un enregistrement local.</li>
+<li>Ferme puis rouvre l’application. Vérifie que la vente est toujours dans l’historique.</li>
+<li>Rétablis le Wi-Fi. Demande au gérant de vérifier sur le PC que la même référence apparaît une seule fois et que le stock a baissé de la quantité vendue.</li>
+</ol>
+<label><input type="checkbox"> Vente retrouvée après réouverture, puis reçue une seule fois sur le PC.</label>
+</section>
+<section id="aide">
+<h2>Si une étape bloque</h2>
+<details open><summary>Le PC ou le téléphone n’ouvre pas la page</summary><p>Le pilote et le relais doivent être démarrés. Si le Wi-Fi du PC a changé, la personne qui prépare le test doit remettre à jour l’adresse du pilote et son relais, puis vérifier l’accès HTTPS avant de générer un QR. Le relais Windows expire après huit heures. Si le PC répond mais que le téléphone ne se connecte pas, vérifie l’adresse du QR, le Wi-Fi et le pare-feu Windows. Un réseau invité peut empêcher la communication entre appareils.</p></details>
+<details><summary>Le navigateur affiche un avertissement HTTPS</summary><p>Vérifie que l’autorité publique du pilote est approuvée et que l’adresse correspond au QR actuel. Ne passe pas outre l’avertissement.</p></details>
+<details><summary>Le QR a expiré ou la caméra ne s’ouvre pas</summary><p>Termine la liaison sur le PC et génère un nouveau QR. Pour la caméra, vérifie l’autorisation du site dans le navigateur. La saisie manuelle permet de tester la liaison pendant le diagnostic.</p></details>
+<p>Les parcours panier, recherche au clavier et retour depuis l’association ont été rejoués dans Chromium à 1280 px et 390 px. Sur un téléphone réel, il reste à vérifier le certificat, la caméra et la reprise sur le Wi-Fi.</p>
+<p>Le pilote couvre le scanner web et les opérations fictives ci-dessus. La synchronisation métier, la validation d’inventaire et l’export de sauvegarde de l’application sont hors de cet essai.</p>
+</section>
+</main></body></html>

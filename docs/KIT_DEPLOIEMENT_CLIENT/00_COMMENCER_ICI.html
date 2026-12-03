@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsenako · Installer et démarrer en magasin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef5ef;color:#193329;font:1rem/1.6 system-ui}main{max-width:52rem;margin:auto;padding:1rem}header,section{border-radius:1rem;padding:clamp(1rem,4vw,2rem);margin-bottom:1rem;background:white}header{background:#174436;color:white}h1,h2{line-height:1.2}h2{margin-top:0}a{color:#0c5d45}li{margin:.45rem 0}label{display:block;padding:.35rem 0}input,textarea{font:inherit}textarea{width:100%}.stop{background:#fff2d9;padding:.8rem;border-left:4px solid #a35e00}a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #a35e00;outline-offset:3px}@media print{header{color:black;background:white}}
+</style>
+<main>
+<header><p>TSENAKO · GUIDE DU GÉRANT</p><h1>Préparer le magasin et ouvrir la caisse</h1><p>Avance dans l’ordre et coche chaque étape après contrôle. Commence toujours dans le magasin fictif.</p></header>
+<section><h2>1. Vérifier la remise du pack</h2>
+<p>Avant l’installation autonome, il te faut le pack d’installation adapté au PC du magasin, un bouton ou raccourci de démarrage, l’adresse de la caisse, un accès gérant remis séparément et une procédure de sauvegarde testée.</p>
+<p class="stop"><strong>État de ce kit.</strong> Le guide et les fichiers d’essai sont disponibles. L’installateur autonome pour le PC du client et l’enrôlement Android depuis l’application restent à livrer et à vérifier. Si ces éléments manquent, tu peux préparer le classeur et faire les essais sur un poste déjà équipé. Attends la remise du pack validé pour installer sur un nouveau PC.</p>
+<label><input type="checkbox"> J’ai reçu les éléments nécessaires et je peux ouvrir la page de connexion sur le PC.</label>
+</section>
+<section><h2>2. Préparer le catalogue et compter le stock</h2>
+<ol>
+<li>Garde le fichier Excel d’origine comme archive. Travaille sur une copie. Les deux fichiers « à valider » remis séparément facilitent la vérification. Ils contiennent des données du magasin, réserve-les aux personnes habilitées.</li>
+<li>Dans le catalogue, garde une ligne par article et format réellement vendus. Donne-lui un code interne qui restera le même. Vérifie le prix de vente et l’unité. Conserve les codes-barres au format texte pour garder les éventuels zéros au début.</li>
+<li>Dans le stock, vérifie les lignes répétées, les formats manquants et les soldes négatifs. Le solde théorique du 27 novembre est une aide au rapprochement. Compte le stock qui existe au jour du démarrage. Laisse les articles à zéro dans le catalogue et retire leur ligne du fichier de stock.</li>
+<li>Utilise les modèles ci-dessous pour créer les deux fichiers finaux. Garde les titres en première ligne. Ne copie pas les totaux, les titres de section, les ventes historiques ou les prix d’articles non stockés. Garde les péremptions au format AAAA-MM-JJ.</li>
+</ol>
+<p class="stop"><strong>Un article avec plusieurs lots.</strong> Le stock initial accepte une seule ligne par code dans le fichier. Pour des lots distincts à préserver, demande une procédure de reprise par lot ou utilise des réceptions séparées sur la base d’essai et fais contrôler le résultat. Ne fusionne pas des coûts ou péremptions différents et ne recompte pas en réception une quantité déjà importée.</p>
+<p><a href="03_MODELE_CATALOGUE.csv" download>Télécharger le modèle de catalogue</a> · <a href="04_MODELE_STOCK.csv" download>Télécharger le modèle de stock</a></p>
+<p>Les lignes TEST sont fictives. Réserve-les à l’essai et remplace-les par les lignes validées pour le fichier final. Pour le poids, valide d’abord l’unité de vente et les conversions avec le gérant. Pour les coûts fractionnaires ou absents, demande une règle validée avant import.</p>
+<label><input type="checkbox"> Le gérant a contrôlé les codes, prix, unités et quantités comptées.</label>
+</section>
+<section><h2>3. Répéter l’import dans le magasin fictif</h2>
+<ol>
+<li>Connecte-toi en gérant et ouvre <strong>Import inventaire</strong> depuis les modules. Choisis le mode catalogue et charge le fichier correspondant. Si tu utilises Excel, place le tableau sur le premier onglet.</li>
+<li>Choisis <strong>Code interne</strong> pour reconnaître les articles. Associe les colonnes aux champs de même nom et clique sur <strong>Prévisualiser l’import</strong>.</li>
+<li>Vérifie les créations et les mises à jour. Si une ligne est rejetée ou ambiguë, télécharge le rapport de rejets, corrige le fichier et recommence l’aperçu. Confirme uniquement quand le résultat prévu correspond à ta liste.</li>
+<li>Une fois le catalogue importé, choisis le mode stock initial et répète avec le second fichier. Ouvre le stock et contrôle les quantités de quelques articles, dont un article au poids. Avec les exemples, tu dois retrouver 3 unités de TEST-01 et 1,250 kg de TEST-02.</li>
+<li>Sur le magasin fictif, prévisualise à nouveau le même fichier. Il ne doit pas annoncer de nouvelle quantité à enregistrer. Si le résultat diffère, conserve le rapport et arrête l’essai avant confirmation.</li>
+</ol>
+<label><input type="checkbox"> Les quantités importées correspondent à mes fichiers. Le réimport ne prévoit aucun ajout en double.</label>
+</section>
+<section><h2>4. Essayer la caisse et les téléphones</h2>
+<p>Sur le PC, fais une réception puis une vente fictive. Corrige une quantité dans le panier, contrôle le total, puis vérifie le stock et le solde après clôture. Essaie aussi un retour avec le compte gérant. Pour le scan sur iPhone ou Android et l’essai séparé de la caisse Android hors ligne, suis le guide téléphone.</p>
+<p><a href="02_TEST_TELEPHONE.html">Ouvrir le guide téléphone</a> · <a href="05_FICHE_RECETTE.csv" download>Télécharger la fiche de recette</a></p>
+<label><input type="checkbox"> Le gérant et les utilisateurs habilités ont testé les appareils et rempli la fiche.</label>
+</section>
+<section><h2>5. Passer aux données réelles</h2>
+<p>Fixe une heure de bascule. Termine les écritures dans l’ancienne gestion, conserve sa dernière copie et vérifie la sauvegarde avec la personne qui a préparé le poste. Recompte le stock si des opérations ont eu lieu depuis le premier relevé. Fais valider par le gérant la règle à appliquer si une caisse a des ventes non transmises depuis plus de 15 minutes et le délai maximal de reprise.</p>
+<ol><li>Ouvre le magasin réel et vérifie son nom avant chaque import.</li><li>Importe le catalogue, puis le stock validé. Vérifie les quantités et le fonds de caisse avant la première vente.</li><li>Contrôle le montant, le stock et la synchronisation après la première vente. Note les écarts et les heures dans la fiche.</li></ol>
+<p class="stop"><strong>Si le stock ou la caisse ne concorde pas.</strong> Mets la bascule en pause. Conserve le classeur, les journaux et les références des ventes. Fais contrôler les caisses déconnectées et les ventes en attente avant toute restauration. Laisse les applications installées et les données locales en place jusqu’au rapprochement.</p>
+<label><input type="checkbox"> La restauration a été répétée, les résultats sont validés et le gérant a autorisé l’ouverture.</label>
+</section>
+</main>
+</html>
