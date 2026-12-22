@@ -206,7 +206,7 @@ class InventoryRepository {
 
       final product = await (_db.select(
         _db.products,
-      )..where((p) => p.id.equals(productId))).getSingleOrNull();
+      )..where((p) => p.id.equals(productId) & p.storeId.equals(count.storeId))).getSingleOrNull();
       if (product == null) return const Failure(InventoryError.productNotFound);
 
       final existing =
@@ -298,6 +298,13 @@ class InventoryRepository {
       final now = TimeUtils.nowUtc();
 
       await _db.transaction(() async {
+        // Re-check status inside transaction to prevent concurrent double finalization.
+        final liveCount = await (_db.select(
+          _db.inventoryCounts,
+        )..where((c) => c.id.equals(countId))).getSingleOrNull();
+        if (liveCount == null) throw InventoryError.countNotFound;
+        if (liveCount.status == 'finalized') throw InventoryError.alreadyFinalized;
+
         for (final line in count.lines) {
           final difference = line.differenceScaled ?? 0;
           if (difference == 0) continue;
@@ -333,7 +340,12 @@ class InventoryRepository {
                     reason?.trim().isEmpty == true ? null : reason?.trim(),
                   ),
                   detailsJson: Value(
-                    '{"count_id":"$countId","product_id":"${line.productId}","difference":$difference,"reason":${reason == null ? 'null' : jsonEncode(reason)}}',
+                    jsonEncode({
+                      'count_id': countId,
+                      'product_id': line.productId,
+                      'difference': difference,
+                      'reason': reason,
+                    }),
                   ),
                   createdAtUtc: now,
                 ),

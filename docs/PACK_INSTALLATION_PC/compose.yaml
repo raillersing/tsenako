@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: tsenako
+      POSTGRES_DB: tsenako
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Lancer Installer.cmd}
+    volumes:
+      - data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tsenako -d tsenako"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    image: tsenako-pack-pc:local
+    build: ./app
+    environment:
+      DATABASE_URL: postgresql://tsenako:${DB_PASSWORD}@db:5432/tsenako
+      AUTH_SECRET: ${AUTH_SECRET:?Lancer Installer.cmd}
+      PHONE_SCAN_ADMIN_ORIGIN: http://127.0.0.1:${TSENAKO_PORT:-3027}
+      PHONE_SCAN_ORIGIN: ${PHONE_SCAN_ORIGIN:-https://127.0.0.1:8447}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${TSENAKO_PORT:-3027}:3027"
+    restart: unless-stopped
+    command: ["sh", "-ec", "./node_modules/.bin/prisma migrate deploy && exec ./node_modules/.bin/next start --hostname 0.0.0.0 --port 3027"]
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["lan"]
+    environment:
+      PHONE_SCAN_HOST: ${PHONE_SCAN_HOST:?Lancer Activer_LAN_Telephone.cmd}
+      TSENAKO_LAN_HTTPS_PORT: ${TSENAKO_LAN_HTTPS_PORT:-8447}
+    depends_on:
+      - web
+    ports:
+      - "${TSENAKO_LAN_HTTPS_PORT:-8447}:${TSENAKO_LAN_HTTPS_PORT:-8447}"
+    volumes:
+      - ./Caddyfile.lan:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:

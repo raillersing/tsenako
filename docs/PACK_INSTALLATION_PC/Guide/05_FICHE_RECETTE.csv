@@ -1,0 +1,12 @@
+Essai;Résultat attendu;Résultat observé;OK / Bloqué;Date et appareil
+Démarrage du PC;Caisse et accès HTTPS fonctionnent après redémarrage;;;
+Import catalogue;Les produits et prix correspondent à la liste validée;;;
+Import stock;Les quantités concordent et le réimport ne double rien;;;
+Vente et retour;Le paiement et le stock concordent après correction;;;
+Clôture;Le montant compté concorde avec le journal;;;
+Téléphone Android et iPhone;Le QR et le scan caméra fonctionnent avec le certificat approuvé;;;
+Coupure Wi-Fi scanner;Le scan en attente apparaît une seule fois après reconnexion;;;
+Caisse Android hors ligne;La vente survit à la réouverture et arrive une fois sur le PC;;;
+Deux caisses hors ligne;Chaque caisse respecte son quota et le stock se rapproche;;;
+Restauration;Le gérant retrouve un stock et des ventes vérifiés et note la durée;;;
+Accord du gérant;Le périmètre de démarrage et la règle de reprise sont validés;;;

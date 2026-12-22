@@ -1,7 +1,6 @@
 // Migration SQLite (Flutter/Drift) → Postgres (Prisma).
 // Usage: DATABASE_URL=... npx tsx scripts/migrate-sqlite.ts ./tsenako.db
 // Lit les tables Drift et upsert dans Postgres en préservant UUID + operation_id.
-import Database from 'better-sqlite3';
 
 console.log('Migration SQLite→Postgres :');
 console.log('1. Export SQLite : sqlite3 tsenako.db .dump > dump.sql');

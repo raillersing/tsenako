@@ -1,0 +1,16 @@
+[Unit]
+Description=Tsenako Local Store Web Server (Next.js Production)
+After=network-online.target docker.service postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/raillersing/projects/tsenako/web
+EnvironmentFile=/etc/tsenako/production.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/env npx next start -H 127.0.0.1 -p 3027
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

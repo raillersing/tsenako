@@ -145,6 +145,14 @@ abstract class AppStrings {
   static const String cartUnknownBarcode =
       'Aucun produit ne correspond à ce code-barre.';
   static const String cartOutOfStock = 'Stock insuffisant pour ce produit.';
+  static const String cartOfflineQuotaExhausted =
+      'Quota hors ligne épuisé pour ce produit.';
+  static const String cartOfflineNotAuthorized =
+      'Vente hors ligne non autorisée sur cette caisse.';
+  static const String cartOfflineAuthExpired =
+      'Autorisation hors ligne expirée : reconnectez la caisse.';
+  static const String paymentSuccessLocalPending =
+      'Vente enregistrée localement — en attente d\'envoi.';
 
   // Paiement
   static const String paymentTitle = 'Paiement';

@@ -1,0 +1,25 @@
+{
+    auto_https disable_redirects
+    # Browsers do not send SNI for an IP address; select its certificate anyway.
+    default_sni {$PHONE_SCAN_HOST}
+    skip_install_trust
+    admin off
+}
+
+# Set PHONE_SCAN_HOST to the private hostname or IP matching the certificate.
+# Only the dedicated scanner application is reachable through this proxy.
+{$PHONE_SCAN_HOST}:{$PHONE_SCAN_HTTPS_PORT:8443} {
+  tls internal
+  header {
+    Referrer-Policy "no-referrer"
+    X-Content-Type-Options "nosniff"
+    Cache-Control "no-store"
+  }
+  @phone path /phone-scan /phone-scan/ /api/phone-scan /_next/static/*
+  handle @phone {
+    reverse_proxy {$PHONE_SCAN_UPSTREAM:127.0.0.1:3006}
+  }
+  handle {
+    respond "Not found" 404
+  }
+}

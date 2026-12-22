@@ -1,0 +1,44 @@
+TSENAKO — Pack d’installation complet pour le magasin (PC Windows + Android)
+
+CONTENU DU PACK
+- Installer.cmd              : installe et démarre le serveur local + caisse PC (http://127.0.0.1:3027/login)
+- Activer_LAN_Telephone.cmd  : (optionnel) active le proxy HTTPS privé (port 8447) pour le scanner téléphone
+                               et la synchronisation Wi-Fi des caisses Android, et exporte le certificat public
+- Sauvegarder.cmd            : crée une sauvegarde PostgreSQL, la vérifie par restauration sur base distincte,
+                               chronomètre le délai de reprise et enregistre la preuve dans Caisses & quotas
+- Restaurer.cmd              : restaure une sauvegarde après vérification SHA-256 et sauvegarde de secours
+- Reinitialiser_Essai.cmd    : remet la base à zéro (avec sauvegarde de secours préalable) pour passer du
+                               magasin ESSAI au vrai magasin en mode mono-magasin
+- Statut.cmd                 : affiche l’état des services, du port local, du certificat LAN et des sauvegardes
+- Arreter.cmd                : arrête proprement tous les services (y compris le proxy LAN)
+- Guide\00_COMMENCER_ICI.html: guide pas-à-pas du gérant + modèles CSV + fiche de recette
+- Guide\02_TEST_TELEPHONE.html : parcours de recette téléphone (scanner web + APK Android)
+- Android\                   : (dans le pack complet) APK release Tsenako-Android.apk + empreinte .sha256
+
+DÉMARRAGE RAPIDE (PC WINDOWS)
+1. Installez Docker Desktop (mode conteneurs Linux) et ouvrez-le.
+2. Décompressez toute l’archive dans un dossier permanent et privé du PC (ex. C:\Tsenako).
+3. Double-cliquez sur Installer.cmd (Internet requis au premier lancement pour télécharger les images et dépendances).
+4. Une fois http://127.0.0.1:3027/login ouvert, cliquez sur « Créer un magasin » et créez d’abord un magasin
+   nommé ESSAI pour répéter les tests.
+5. Ouvrez Guide\00_COMMENCER_ICI.html et suivez les étapes (import catalogue, stock initial, ventes, retours).
+6. Pour relier un scanner téléphone ou une caisse Android sur le Wi-Fi : lancez Activer_LAN_Telephone.cmd.
+7. Faites une première sauvegarde vérifiée avec Sauvegarder.cmd et copiez Sauvegardes\ sur un support externe.
+8. Une fois tous les tests validés : lancez Reinitialiser_Essai.cmd pour effacer ESSAI (une sauvegarde est
+   conservée) et créez le vrai magasin sur /onboarding.
+
+MODE MONO-MAGASIN
+- Par sécurité, la création d’un nouveau magasin (/onboarding) est automatiquement bloquée dès qu’un magasin
+  existe déjà. Utilisez Reinitialiser_Essai.cmd uniquement avant l’ouverture réelle pour repartir à zéro.
+
+ROUTINE QUOTIDIENNE
+- Matin / problème : double-cliquez sur Statut.cmd (vérifie la caisse locale et la date de validité du certificat LAN).
+- Fin de journée   : double-cliquez sur Sauvegarder.cmd puis copiez Sauvegardes\ sur une clé USB externe.
+- Arrêt du PC      : double-cliquez sur Arreter.cmd avant d’éteindre Windows.
+
+SÉCURITÉ & DONNÉES
+- Ne partagez jamais le fichier .env (généré automatiquement avec des secrets aléatoires).
+- Ne modifiez pas DB_PASSWORD avec les caractères @ : / # ? % si vous éditez .env manuellement.
+- Ne partagez jamais de clé privée : transférez uniquement certificat-public\tsenako-lan-root.crt sur un appareil.
+- La caisse PC (127.0.0.1:3027) et la base PostgreSQL ne sont jamais publiées sur le Wi-Fi ni sur Internet.
+- L’installateur n’importe aucune donnée réelle du client : la bascule reste une étape distincte validée par le gérant.

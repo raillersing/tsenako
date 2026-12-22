@@ -79,6 +79,9 @@ class StockRepository {
         );
       }
 
+      final receivedByBatch = {
+        for (final batch in batches) batch.id: batch.receivedDate,
+      };
       available.sort((a, b) {
         final aExpiry = a.expiryDate;
         final bExpiry = b.expiryDate;
@@ -89,6 +92,12 @@ class StockRepository {
           return -1;
         } else if (bExpiry != null) {
           return 1;
+        }
+        final aRec = receivedByBatch[a.batchId];
+        final bRec = receivedByBatch[b.batchId];
+        if (aRec != null && bRec != null) {
+          final recCmp = aRec.compareTo(bRec);
+          if (recCmp != 0) return recCmp;
         }
         return a.batchId.compareTo(b.batchId);
       });

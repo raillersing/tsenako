@@ -4,16 +4,15 @@ import { BottomNav } from '@/components/BottomNav';
 
 export default function AlertsPage() {
   const [alerts, setAlerts] = useState<any[]>([]);
-  const [acked, setAcked] = useState<Set<string>>(new Set());
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/alerts').then((r) => r.json()).then(setAlerts).catch(() => setAlerts([]));
+    fetch('/api/alerts').then((r) => { if (!r.ok) throw new Error(); return r.json(); }).then(setAlerts).catch(() => setError('Alertes indisponibles. Vérifie ta connexion.')).finally(() => setLoading(false));
   }, []);
 
   async function ack(a: any, idx: number) {
-    await fetch('/api/alerts/ack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
-    setAcked((s) => new Set(s).add(`${a.type}:${a.entityId}`));
-    setAlerts((l) => l.filter((_, j) => j !== idx));
+    try { const result = await fetch('/api/alerts/ack', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(a) }); if (!result.ok) throw new Error(); setAlerts((l) => l.filter((_, j) => j !== idx)); setError(''); } catch { setError('Impossible d’acquitter cette alerte.'); }
   }
 
   const badge = (a: any) => {
@@ -36,7 +35,7 @@ export default function AlertsPage() {
         {alerts.map((a, i) => {
           const b = badge(a);
           return (
-            <div key={`${a.type}-${a.entityId}`} className="card card-hover flex items-center justify-between px-4 py-3.5">
+            <div key={`${a.type}-${a.entityId}-${i}`} className="card card-hover flex items-center justify-between px-4 py-3.5">
               <div className="flex items-center gap-3 min-w-0">
                 <span className={`chip ${b.cls}`}>{b.label}</span>
                 <span className="truncate font-display text-sm font-semibold tracking-tight">{a.productName ?? a.productId ?? a.entityId}</span>
@@ -45,11 +44,12 @@ export default function AlertsPage() {
             </div>
           );
         })}
-        {!alerts.length && (
+        {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+        {!loading && !error && !alerts.length && (
           <div className="card flex flex-col items-center px-4 py-16">
             <div className="grid h-14 w-14 place-items-center rounded-full bg-accent/30 text-2xl">✓</div>
             <p className="mt-3 font-display text-lg font-semibold">Aucune alerte</p>
-            <p className="mt-1 text-xs text-ink-mute">Tous les lots sont sains et le stock est au niveau.</p>
+            <p className="mt-1 text-xs text-ink-mute">Aucune alerte disponible pour ce magasin.</p>
           </div>
         )}
       </section>

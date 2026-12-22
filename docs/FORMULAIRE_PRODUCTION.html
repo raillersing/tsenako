@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsenako · Préparer la mise en production</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5ef;color:#17362b;font:1rem/1.55 system-ui,sans-serif}main{max-width:48rem;margin:auto;padding:1rem}header,fieldset,footer{padding:1.25rem;border-radius:1rem;margin:0 0 1rem;border:1px solid #c7d9cc;background:white}header{color:white;background:#153f32}h1{line-height:1.15;margin:.3rem 0}legend{font-weight:750;padding:0 .4rem}label{display:block;margin:.8rem 0 .25rem;font-weight:600}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:.65rem;border:1px solid #668276;border-radius:.45rem;color:inherit;background:white}button{padding:.65rem .9rem;color:white;background:#185741;border:0;border-radius:.5rem;margin:.25rem .3rem .25rem 0;cursor:pointer}:focus-visible{outline:3px solid #a34d00;outline-offset:3px}fieldset{min-width:0}textarea{resize:vertical}progress{width:100%;accent-color:#50a47d}
+</style>
+<main>
+<header><p>TSENAKO · PREMIER MAGASIN</p><h1>Préparer la mise en production</h1><p>Réponds à ce que tu connais. Choisis « À décider » si tu veux qu’on tranche ensemble. À la fin, copie ou télécharge les réponses pour me les transmettre.</p><label for="progress" id="count">Progression</label><progress id="progress" value="0"></progress></header>
+<form id="answers">
+<fieldset><legend>1. Caisse et continuité</legend>
+<label for="offline">La caisse doit-elle pouvoir vendre si le serveur local est indisponible ?</label>
+<select id="offline" name="Continuité"><option value="">Choisir</option><option>Oui, les ventes doivent continuer</option><option>Non, une interruption est acceptable</option><option>À décider</option></select>
+<label for="authority">Où veux-tu tenir le stock et les ventes de référence ?</label>
+<select id="authority" name="Source de vérité"><option value="">Choisir</option><option>Serveur web local (PostgreSQL)</option><option>Application Android (SQLite)</option><option>À décider selon le besoin hors ligne</option></select>
+</fieldset>
+<fieldset><legend>2. Données et ouverture du magasin</legend>
+<label for="existing">Quelles données faut-il reprendre ?</label>
+<select id="existing" name="Données existantes"><option value="">Choisir</option><option>Aucune, le magasin part de zéro</option><option>Catalogue seulement</option><option>Catalogue et stock initial</option><option>Catalogue, stock et historique</option><option>À décider</option></select>
+<label for="scope">Quelles fonctions sont indispensables dès le premier jour ?</label>
+<textarea id="scope" name="Fonctions indispensables" rows="3" placeholder="Ex. réception, vente, clôture, inventaire, scan téléphone–PC…"></textarea>
+<label for="roles">Qui pourra vendre, corriger le stock et clôturer la caisse ?</label>
+<textarea id="roles" name="Rôles et droits" rows="2" placeholder="Indique les rôles plutôt que les noms des personnes."></textarea>
+</fieldset>
+<fieldset><legend>3. Matériel et recette</legend>
+<label for="devices">Quels appareils et quel réseau seront utilisés en magasin ?</label>
+<textarea id="devices" name="Matériel et réseau" rows="3" placeholder="Ex. PC Windows dédié, Android et Chrome, Wi-Fi privé…"></textarea>
+<label for="trial">Quel créneau et quel rôle sont disponibles pour une recette en magasin ?</label>
+<input id="trial" name="Recette physique" placeholder="Ex. mardi matin, responsable et caissier">
+</fieldset>
+<fieldset><legend>4. Sauvegarde et reprise</legend>
+<label for="loss">Quelle perte de données maximale est acceptable après un incident ?</label>
+<input id="loss" name="Perte de données acceptable" placeholder="Ex. aucune vente, 15 minutes, à décider">
+<label for="downtime">En combien de temps la caisse doit-elle être rétablie ?</label>
+<input id="downtime" name="Délai maximal de reprise" placeholder="Ex. 30 minutes, à décider">
+<label for="support">Quel rôle prend en charge le redémarrage, la restauration et le retour arrière ?</label>
+<input id="support" name="Responsabilité exploitation" placeholder="Ex. responsable du magasin et support technique">
+</fieldset>
+<footer><label for="notes">Autre contrainte ou décision à discuter</label><textarea id="notes" name="Notes" rows="3"></textarea>
+<p>Évite les PIN, mots de passe et données clients. Les réponses restent dans ce navigateur jusqu’à ce que tu les exportes.</p>
+<button type="button" id="copy">Copier les réponses</button><button type="button" id="download">Télécharger les réponses</button>
+<p id="status" role="status"></p><div id="manual" hidden><label for="report">Réponses à copier manuellement</label><textarea id="report" readonly rows="8"></textarea></div>
+</footer>
+</form>
+</main>
+<script>
+const form = document.querySelector('#answers');
+const key = 'tsenako.production.answers.v1';
+const status = document.querySelector('#status');
+const fields = () => [...new FormData(form)];
+try {
+  const saved = JSON.parse(localStorage.getItem(key) || '{}');
+  for (const [name] of fields()) {
+    if (typeof saved?.[name] === 'string') form.elements.namedItem(name).value = saved[name];
+  }
+} catch {}
+function refresh(save) {
+  const entries = fields();
+  const done = entries.filter(([, value]) => value.trim()).length;
+  const progress = document.querySelector('#progress');
+  progress.max = entries.length;
+  progress.value = done;
+  document.querySelector('#count').textContent = done + ' réponses sur ' + entries.length;
+  if (save) {
+    try {
+      localStorage.setItem(key, JSON.stringify(Object.fromEntries(entries)));
+      status.textContent = 'Brouillon enregistré dans ce navigateur.';
+    } catch {
+      status.textContent = 'Le navigateur bloque l’enregistrement local. Télécharge tes réponses avant de fermer.';
+    }
+  }
+}
+const report = () => 'Tsenako — décisions pour la mise en production\n\n' +
+  fields().map(([name, value]) => name + '\n' + (value.trim() || 'Sans réponse')).join('\n\n');
+form.addEventListener('input', () => refresh(true));
+form.addEventListener('submit', event => event.preventDefault());
+document.querySelector('#copy').addEventListener('click', async () => {
+  const text = report();
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Réponses copiées. Colle-les dans la conversation.';
+  } catch {
+    document.querySelector('#manual').hidden = false;
+    const output = document.querySelector('#report');
+    output.value = text;
+    output.focus();
+    output.select();
+    status.textContent = 'Copie le texte sélectionné.';
+  }
+});
+document.querySelector('#download').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([report()], {type:'text/plain;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'tsenako-reponses-production.txt';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status.textContent = 'Téléchargement lancé.';
+});
+refresh(false);
+</script>
+</html>

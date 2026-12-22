@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export default function NewProductPage() {
   const [name, setName] = useState('');
@@ -7,12 +7,15 @@ export default function NewProductPage() {
   const [price, setPrice] = useState('');
   const [barcode, setBarcode] = useState('');
 
+  useEffect(() => {
+    setBarcode(new URLSearchParams(window.location.search).get('barcode') ?? '');
+  }, []);
+
   async function save() {
-    const storeId = 'demo-store';
     const r = await fetch('/api/products', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ storeId, name, internalCode: code, salePriceMinor: Number(price), barcode: barcode || undefined }),
+      body: JSON.stringify({ name, internalCode: code, salePriceMinor: Number(price), barcode: barcode || undefined }),
     });
     alert(r.ok ? 'Produit créé' : 'Erreur : code déjà utilisé ou prix invalide');
     if (r.ok) location.href = '/stock';

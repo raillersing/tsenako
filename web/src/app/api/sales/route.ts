@@ -1,87 +1,138 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { createHash, randomUUID } from 'node:crypto';
 import { prisma } from '@/lib/prisma';
-import { randomUUID } from 'crypto';
+import { isUuid } from '@/lib/business-auth';
+import { authenticateBusinessActor, lockActorSession } from '@/lib/permissions';
+import { getProductReservedOfflineScaled } from '@/lib/stock-quotas';
 
-// Vente atomique serveur : idempotente operationId, allocation FEFO, mouvements, paiement, écriture caisse.
-export async function POST(req: NextRequest) {
+class Invalid extends Error { constructor(public code: string, public status = 400) { super(code); } }
+const json = (data: unknown, status = 200) => NextResponse.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+const maxInt = 2147483647;
+export async function GET(req: NextRequest) {
+  const user = await authenticateBusinessActor(req);
+  if (!user) return json({ error: 'unauthorized' }, 401);
   try {
-    const { storeId, lines, operationId, cashAccountId } = await req.json();
-    if (!lines?.length) return NextResponse.json({ error: 'emptyCart' }, { status: 400 });
-    const opId = operationId ?? randomUUID();
-
-    const existing = await prisma.sale.findUnique({ where: { operationId: opId } });
-    if (existing) return NextResponse.json({ id: existing.id, duplicate: true });
-
-    const now = new Date();
-    const saleId = randomUUID();
-    const totalMinor = lines.reduce((s: number, l: any) => s + l.product.salePriceMinor * l.qty, 0);
-
-    // FEFO simplifié serveur : lit lots + mouvements
-    const productIds: string[] = Array.from(new Set(lines.map((l: any) => String(l.product.id))));
-    const batches = await prisma.stockBatch.findMany({ where: { productId: { in: productIds } } });
-    const movements = await prisma.stockMovement.findMany({ where: { productId: { in: productIds } } });
-    const today = new Date(); today.setHours(0, 0, 0, 0);
-
-    const remaining = new Map<string, number>();
-    for (const m of movements) {
-      if (!m.batchId) continue;
-      remaining.set(m.batchId, (remaining.get(m.batchId) ?? 0) + m.quantitySignedScaled);
-    }
-
-    const sale = await prisma.$transaction(async (tx) => {
-      const s = await tx.sale.create({
-        data: { id: saleId, storeId, documentNumber: `V-${saleId.slice(0, 8).toUpperCase()}`, operationId: opId, totalMinor, netAmountMinor: totalMinor, status: 'final', saleDate: now, createdAtUtc: now },
-      });
-      for (const l of lines) {
-        const qtyScaled = Math.round(Number(l.qty) * 1000);
-        // Tri FEFO
-        const avail = batches
-          .filter((b) => b.productId === l.product.id && (remaining.get(b.id) ?? 0) > 0 && (!b.expiryDate || b.expiryDate >= today))
-          .sort((a, b) => {
-            if (a.expiryDate && b.expiryDate) return a.expiryDate.getTime() - b.expiryDate.getTime();
-            if (a.expiryDate) return -1;
-            if (b.expiryDate) return 1;
-            return a.receivedDate.getTime() - b.receivedDate.getTime();
-          });
-        let rest = qtyScaled;
-        const allocs: { batchId: string; qty: number; cost: number | null }[] = [];
-        for (const b of avail) {
-          if (rest <= 0) break;
-          const take = Math.min(rest, remaining.get(b.id) ?? 0);
-          allocs.push({ batchId: b.id, qty: take, cost: b.unitCostMinor });
-          remaining.set(b.id, (remaining.get(b.id) ?? 0) - take);
-          rest -= take;
-        }
-        if (rest > 0) throw new Error('insufficientStock');
-        const lineId = randomUUID();
-        const unitCost = allocs.length ? Math.round(allocs.reduce((s, a) => s + (a.cost ?? 0) * a.qty, 0) / qtyScaled) : null;
-        await tx.saleLine.create({
-          data: { id: lineId, saleId: s.id, productId: l.product.id, productNameSnapshot: l.product.name, quantityScaled: qtyScaled, unitPriceMinor: l.product.salePriceMinor, lineTotalMinor: l.product.salePriceMinor * Number(l.qty), unitCostSnapshotMinor: unitCost, createdAtUtc: now },
-        });
-        for (const a of allocs) {
-          await tx.saleBatchAllocation.create({ data: { id: randomUUID(), saleLineId: lineId, batchId: a.batchId, quantityAllocatedScaled: a.qty, unitCostMinor: a.cost, createdAtUtc: now } });
-          await tx.stockMovement.create({ data: { id: randomUUID(), storeId, productId: l.product.id, batchId: a.batchId, movementType: 'sale_out', quantitySignedScaled: -a.qty, unitCostMinor: a.cost, operationId: opId, sourceId: lineId, movementDate: now, createdAtUtc: now } });
-        }
-      }
-      // Paiement comptant : premier compte actif si non précisé
-      let accountId = cashAccountId;
-      if (!accountId) {
-        const acc = await tx.cashAccount.findFirst({ where: { storeId } });
-        accountId = acc?.id;
-      }
-      if (accountId) {
-        const payId = randomUUID();
-        await tx.payment.create({ data: { id: payId, saleId: s.id, cashAccountId: accountId, paymentType: 'cash', amountMinor: totalMinor, paymentDate: now, createdAtUtc: now } });
-        await tx.cashLedgerEntry.create({ data: { id: randomUUID(), cashAccountId: accountId, entryType: 'sale_in', amountSignedMinor: totalMinor, sourceType: 'sale', sourceId: s.id, operationId: opId, entryDate: now, createdAtUtc: now } });
-      }
-      return s;
+    const params = new URL(req.url).searchParams;
+    const limitRaw = Number(params.get('limit') ?? '100');
+    const limit = Number.isSafeInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 200) : 100;
+    const cursorId = params.get('cursor')?.trim() || undefined;
+    const sales = await prisma.sale.findMany({
+      where: { storeId: user.storeId },
+      include: {
+        lines: { include: { returnLines: true } },
+        payments: true,
+        returns: { include: { lines: true } },
+        register: { select: { id: true, name: true } },
+      },
+      orderBy: [{ saleDate: 'desc' }, { id: 'desc' }],
+      ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+      take: limit + 1,
     });
-
-    return NextResponse.json({ id: sale.id });
+    const hasMore = sales.length > limit;
+    const page = hasMore ? sales.slice(0, limit) : sales;
+    const nextCursor = hasMore && page.length > 0 ? page[page.length - 1].id : null;
+    const sanitized =
+      user.role === 'cashier'
+        ? page.map((s) => ({
+            ...s,
+            lines: s.lines.map(({ unitCostSnapshotMinor: _cost, ...rest }) => rest),
+          }))
+        : page;
+    return json({ sales: sanitized, nextCursor, hasMore });
+  } catch {
+    return json({ error: 'service_unavailable' }, 503);
+  }
+}
+export async function POST(req: NextRequest) {
+  const user = await authenticateBusinessActor(req);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  try {
+    const b = await req.json();
+    if (!b || !isUuid(b.operationId) || !Array.isArray(b.lines) || b.lines.length < 1 || b.lines.length > 100) throw new Invalid('invalid_input');
+    if (b.storeId && b.storeId !== user.storeId) throw new Invalid('wrong_store', 403);
+    if (b.cashAccountId != null && (typeof b.cashAccountId !== 'string' || b.cashAccountId.length > 100)) throw new Invalid('invalid_input');
+    const quantities = new Map<string, number>();
+    const expectedPrices = new Map<string, number>();
+    for (const line of b.lines) {
+      const id = line?.product?.id;
+      if (typeof id !== 'string' || !id || id.length > 100 || !Number.isSafeInteger(line.qty) || line.qty <= 0 || line.qty > maxInt || !Number.isSafeInteger(line.product.salePriceMinor) || line.product.salePriceMinor < 0 || line.product.salePriceMinor > maxInt) throw new Invalid('invalid_input');
+      if (expectedPrices.has(id) && expectedPrices.get(id) !== line.product.salePriceMinor) throw new Invalid('invalid_input');
+      expectedPrices.set(id, line.product.salePriceMinor);
+      const sum = (quantities.get(id) ?? 0) + line.qty;
+      if (!Number.isSafeInteger(sum) || sum > maxInt) throw new Invalid('invalid_input');
+      quantities.set(id, sum);
+    }
+    const lines = [...quantities].sort(([a], [b]) => a.localeCompare(b)).map(([id, qty]) => ({ id, qty, expectedPrice: expectedPrices.get(id)! }));
+    const accountId = b.cashAccountId || null;
+    const digest = createHash('sha256').update(JSON.stringify({ kind: 'sale', lines, accountId })).digest('hex');
+    const result = await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "Store" WHERE id = ${user.storeId} FOR UPDATE`;
+      if (!(await lockActorSession(tx, user))) throw new Invalid('unauthorized', 401);
+      const previous = await tx.businessOperation.findUnique({ where: { id: b.operationId } });
+      if (previous) {
+        if (previous.storeId !== user.storeId || previous.kind !== 'sale' || previous.requestHash !== digest) throw new Invalid('operation_conflict', 409);
+        return { id: previous.resultId, duplicate: true };
+      }
+      if (await tx.sale.findUnique({ where: { operationId: b.operationId } })) throw new Invalid('operation_conflict', 409);
+      const store = await tx.store.findUniqueOrThrow({ where: { id: user.storeId }, select: { timezone: true } });
+      let today: string;
+      try { const parts = new Intl.DateTimeFormat('en-CA', { timeZone: store.timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()); const val = (type: string) => parts.find(p => p.type === type)?.value; today = `${val('year')}-${val('month')}-${val('day')}`; }
+      catch { throw new Invalid('invalid_store_timezone', 409); }
+      const products = await tx.product.findMany({ where: { id: { in: lines.map(l => l.id) }, storeId: user.storeId, archived: false } });
+      if (products.length !== lines.length) throw new Invalid('product_not_found', 404);
+      const byId = new Map(products.map(p => [p.id, p]));
+      const cash = await tx.cashAccount.findFirst({ where: { storeId: user.storeId, active: true, ...(accountId ? { id: accountId } : { accountType: 'cash' }) }, orderBy: { createdAtUtc: 'asc' } });
+      if (!cash) throw new Invalid('cash_account_not_found', 409);
+      const allocations = new Map<string, { batchId: string; qty: number; cost: number | null }[]>();
+      let total = 0;
+      for (const line of lines) {
+        const product = byId.get(line.id)!;
+        if (line.expectedPrice !== product.salePriceMinor) throw new Invalid('price_changed', 409);
+        const qtyScaled = line.qty * product.quantityScale;
+        const lineTotal = line.qty * product.salePriceMinor;
+        if (!Number.isSafeInteger(qtyScaled) || qtyScaled > maxInt || product.quantityScale <= 0 || product.salePriceMinor < 0 || !Number.isSafeInteger(lineTotal) || lineTotal > maxInt || total + lineTotal > maxInt) throw new Invalid('amount_out_of_range');
+        total += lineTotal;
+        const batches = await tx.stockBatch.findMany({ where: { productId: product.id, product: { storeId: user.storeId } }, orderBy: [{ expiryDate: { sort: 'asc', nulls: 'last' } }, { receivedDate: 'asc' }, { id: 'asc' }] });
+        const movements = await tx.stockMovement.groupBy({ by: ['batchId'], where: { storeId: user.storeId, productId: product.id, batchId: { in: batches.map(b => b.id) } }, _sum: { quantitySignedScaled: true } });
+        const remaining = new Map(movements.map(m => [m.batchId, m._sum.quantitySignedScaled ?? 0]));
+        const reservedOffline = await getProductReservedOfflineScaled(tx, user.storeId, product.id);
+        let physicalTotal = 0;
+        for (const batch of batches) {
+          if (batch.expiryDate && batch.expiryDate.toISOString().slice(0, 10) < today) continue;
+          physicalTotal += Math.max(0, remaining.get(batch.id) ?? 0);
+        }
+        if (physicalTotal - reservedOffline < qtyScaled) throw new Invalid('insufficient_stock', 409);
+        let rest = qtyScaled; const selected: { batchId: string; qty: number; cost: number | null }[] = [];
+        for (const batch of batches) {
+          if (batch.expiryDate && batch.expiryDate.toISOString().slice(0, 10) < today) continue;
+          const take = Math.min(rest, Math.max(0, remaining.get(batch.id) ?? 0));
+          if (take > 0) { selected.push({ batchId: batch.id, qty: take, cost: batch.unitCostMinor }); rest -= take; }
+          if (!rest) break;
+        }
+        if (rest) throw new Invalid('insufficient_stock', 409);
+        allocations.set(product.id, selected);
+      }
+      const now = new Date(); const saleId = randomUUID();
+      await tx.sale.create({ data: { id: saleId, storeId: user.storeId, documentNumber: `V-${saleId.slice(0, 8).toUpperCase()}`, operationId: b.operationId, totalMinor: total, netAmountMinor: total, status: 'final', saleDate: now, createdAtUtc: now } });
+      for (const line of lines) {
+        const product = byId.get(line.id)!; const selected = allocations.get(line.id)!; const qtyScaled = line.qty * product.quantityScale; const lineId = randomUUID();
+        const costSum = selected.reduce((sum, allocation) => sum + BigInt(allocation.cost ?? 0) * BigInt(allocation.qty), 0n);
+        const unitCost = selected.some(allocation => allocation.cost == null) ? null : Number((costSum + BigInt(Math.floor(qtyScaled / 2))) / BigInt(qtyScaled));
+        await tx.saleLine.create({ data: { id: lineId, saleId, productId: product.id, productNameSnapshot: product.name, quantityScaled: qtyScaled, unitPriceMinor: product.salePriceMinor, lineTotalMinor: line.qty * product.salePriceMinor, unitCostSnapshotMinor: unitCost, createdAtUtc: now } });
+        for (const allocation of selected) {
+          await tx.saleBatchAllocation.create({ data: { id: randomUUID(), saleLineId: lineId, batchId: allocation.batchId, quantityAllocatedScaled: allocation.qty, unitCostMinor: allocation.cost, createdAtUtc: now } });
+          await tx.stockMovement.create({ data: { id: randomUUID(), storeId: user.storeId, productId: product.id, batchId: allocation.batchId, movementType: 'sale_out', quantitySignedScaled: -allocation.qty, unitCostMinor: allocation.cost, operationId: b.operationId, sourceId: lineId, movementDate: now, createdAtUtc: now } });
+        }
+      }
+      await tx.payment.create({ data: { id: randomUUID(), saleId, cashAccountId: cash.id, paymentType: 'cash', amountMinor: total, paymentDate: now, createdAtUtc: now } });
+      await tx.cashLedgerEntry.create({ data: { id: randomUUID(), cashAccountId: cash.id, entryType: 'sale_in', amountSignedMinor: total, sourceType: 'sale', sourceId: saleId, operationId: b.operationId, entryDate: now, createdAtUtc: now } });
+      await tx.businessOperation.create({ data: { id: b.operationId, storeId: user.storeId, kind: 'sale', requestHash: digest, resultId: saleId } });
+      return { id: saleId, duplicate: false };
+    }, { timeout: 30000 });
+    return json(result);
   } catch (e: any) {
-    const msg = String(e?.message ?? '');
-    if (msg.includes('insufficientStock')) return NextResponse.json({ error: 'insufficientStock' }, { status: 409 });
-    if (msg.includes('Unique constraint')) return NextResponse.json({ error: 'duplicateOperation' }, { status: 409 });
-    return NextResponse.json({ error: 'databaseError', details: msg.slice(0, 500) }, { status: 500 });
+    if (e instanceof Invalid) return json({ error: e.code }, e.status);
+    if (e?.code === 'P2002') return json({ error: 'operation_conflict' }, 409);
+    return json({ error: 'service_unavailable' }, 503);
   }
 }

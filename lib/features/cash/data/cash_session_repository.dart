@@ -33,31 +33,35 @@ class CashSessionRepository {
   Future<AppResult<String, CashSessionError>> openSession({
     required String cashAccountId,
   }) async {
-    final account = await (_db.select(
-      _db.cashAccounts,
-    )..where((a) => a.id.equals(cashAccountId))).getSingleOrNull();
-    if (account == null) return const Failure(CashSessionError.noCashAccount);
-
-    final existing = await _openSessionForAccount(cashAccountId);
-    if (existing != null) {
-      return const Failure(CashSessionError.alreadyOpen);
-    }
-
     final sessionId = IdUtils.newId();
     final now = TimeUtils.nowUtc();
 
     try {
-      await _db
-          .into(_db.cashSessions)
-          .insert(
-            CashSessionsCompanion.insert(
-              id: sessionId,
-              cashAccountId: cashAccountId,
-              openedAtUtc: now,
-              createdAtUtc: now,
-            ),
-          );
-      return Success(sessionId);
+      return await _db.transaction(() async {
+        final account = await (_db.select(
+          _db.cashAccounts,
+        )..where((a) => a.id.equals(cashAccountId))).getSingleOrNull();
+        if (account == null) {
+          return const Failure(CashSessionError.noCashAccount);
+        }
+
+        final existing = await _openSessionForAccount(cashAccountId);
+        if (existing != null) {
+          return const Failure(CashSessionError.alreadyOpen);
+        }
+
+        await _db
+            .into(_db.cashSessions)
+            .insert(
+              CashSessionsCompanion.insert(
+                id: sessionId,
+                cashAccountId: cashAccountId,
+                openedAtUtc: now,
+                createdAtUtc: now,
+              ),
+            );
+        return Success(sessionId);
+      });
     } on Exception catch (_) {
       return const Failure(CashSessionError.databaseError);
     }
@@ -102,7 +106,8 @@ class CashSessionRepository {
     }).toList();
   }
 
-  /// Calcule le solde attendu d'une session ouverte.
+  /// Calcule le solde attendu d'une session ouverte (solde d'ouverture du compte
+  /// + ensemble des écritures du journal jusqu'à la clôture, sans double comptage).
   Future<int?> expectedBalanceForSession(String sessionId) async {
     final session = await (_db.select(
       _db.cashSessions,
@@ -113,7 +118,7 @@ class CashSessionRepository {
       _db.cashAccounts,
     )..where((a) => a.id.equals(session.cashAccountId))).getSingle();
     return account.openingBalanceMinor +
-        await _ledgerSumSince(session.cashAccountId, session.openedAtUtc);
+        await _ledgerSumTotal(session.cashAccountId);
   }
 
   /// Clôture une session ouverte en enregistrant le solde compté,
@@ -123,55 +128,50 @@ class CashSessionRepository {
     required int countedBalanceMinor,
     String? note,
   }) async {
-    final session = await (_db.select(
-      _db.cashSessions,
-    )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
-    if (session == null) {
-      return const Failure(CashSessionError.sessionNotFound);
-    }
-    if (session.closedAtUtc != null) {
-      return const Failure(CashSessionError.alreadyClosed);
-    }
-
-    final account = await (_db.select(
-      _db.cashAccounts,
-    )..where((a) => a.id.equals(session.cashAccountId))).getSingle();
-
-    final expectedBalanceMinor =
-        account.openingBalanceMinor +
-        await _ledgerSumSince(session.cashAccountId, session.openedAtUtc);
-    final differenceMinor = countedBalanceMinor - expectedBalanceMinor;
     final now = TimeUtils.nowUtc();
-
     try {
-      await _db
-          .update(_db.cashSessions)
-          .replace(
-            session.copyWith(
-              closedAtUtc: Value(now),
-              expectedBalanceMinor: Value(expectedBalanceMinor),
-              countedBalanceMinor: Value(countedBalanceMinor),
-              differenceMinor: Value(differenceMinor),
-              closureNote: Value(note),
-            ),
-          );
-      return const Success(null);
+      return await _db.transaction(() async {
+        final session = await (_db.select(
+          _db.cashSessions,
+        )..where((s) => s.id.equals(sessionId))).getSingleOrNull();
+        if (session == null) {
+          return const Failure(CashSessionError.sessionNotFound);
+        }
+        if (session.closedAtUtc != null) {
+          return const Failure(CashSessionError.alreadyClosed);
+        }
+
+        final account = await (_db.select(
+          _db.cashAccounts,
+        )..where((a) => a.id.equals(session.cashAccountId))).getSingle();
+
+        final expectedBalanceMinor =
+            account.openingBalanceMinor +
+            await _ledgerSumTotal(session.cashAccountId);
+        final differenceMinor = countedBalanceMinor - expectedBalanceMinor;
+
+        await _db
+            .update(_db.cashSessions)
+            .replace(
+              session.copyWith(
+                closedAtUtc: Value(now),
+                expectedBalanceMinor: Value(expectedBalanceMinor),
+                countedBalanceMinor: Value(countedBalanceMinor),
+                differenceMinor: Value(differenceMinor),
+                closureNote: Value(note),
+              ),
+            );
+        return const Success(null);
+      });
     } on Exception catch (_) {
       return const Failure(CashSessionError.databaseError);
     }
   }
 
-  Future<int> _ledgerSumSince(
-    String cashAccountId,
-    DateTime openedAtUtc,
-  ) async {
-    final rows =
-        await (_db.select(_db.cashLedgerEntries)..where(
-              (e) =>
-                  e.cashAccountId.equals(cashAccountId) &
-                  e.entryDate.isBiggerOrEqualValue(openedAtUtc),
-            ))
-            .get();
+  Future<int> _ledgerSumTotal(String cashAccountId) async {
+    final rows = await (_db.select(
+      _db.cashLedgerEntries,
+    )..where((e) => e.cashAccountId.equals(cashAccountId))).get();
     return rows.fold<int>(0, (sum, row) => sum + row.amountSignedMinor);
   }
 

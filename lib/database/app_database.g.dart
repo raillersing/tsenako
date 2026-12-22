@@ -13993,6 +13993,1237 @@ class AlertAcknowledgementsCompanion
   }
 }
 
+class $SyncOutboxTable extends SyncOutbox
+    with TableInfo<$SyncOutboxTable, SyncOutboxData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SyncOutboxTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _operationIdMeta = const VerificationMeta(
+    'operationId',
+  );
+  @override
+  late final GeneratedColumn<String> operationId = GeneratedColumn<String>(
+    'operation_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storeIdMeta = const VerificationMeta(
+    'storeId',
+  );
+  @override
+  late final GeneratedColumn<String> storeId = GeneratedColumn<String>(
+    'store_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES stores (id)',
+    ),
+  );
+  static const VerificationMeta _entityTypeMeta = const VerificationMeta(
+    'entityType',
+  );
+  @override
+  late final GeneratedColumn<String> entityType = GeneratedColumn<String>(
+    'entity_type',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entityIdMeta = const VerificationMeta(
+    'entityId',
+  );
+  @override
+  late final GeneratedColumn<String> entityId = GeneratedColumn<String>(
+    'entity_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverResultIdMeta = const VerificationMeta(
+    'serverResultId',
+  );
+  @override
+  late final GeneratedColumn<String> serverResultId = GeneratedColumn<String>(
+    'server_result_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAtUtc = GeneratedColumn<DateTime>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAtUtc = GeneratedColumn<DateTime>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ackedAtUtcMeta = const VerificationMeta(
+    'ackedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<DateTime> ackedAtUtc = GeneratedColumn<DateTime>(
+    'acked_at_utc',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    operationId,
+    storeId,
+    entityType,
+    entityId,
+    payloadJson,
+    status,
+    attempts,
+    lastError,
+    serverResultId,
+    createdAtUtc,
+    updatedAtUtc,
+    ackedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sync_outbox';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SyncOutboxData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('operation_id')) {
+      context.handle(
+        _operationIdMeta,
+        operationId.isAcceptableOrUnknown(
+          data['operation_id']!,
+          _operationIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_operationIdMeta);
+    }
+    if (data.containsKey('store_id')) {
+      context.handle(
+        _storeIdMeta,
+        storeId.isAcceptableOrUnknown(data['store_id']!, _storeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storeIdMeta);
+    }
+    if (data.containsKey('entity_type')) {
+      context.handle(
+        _entityTypeMeta,
+        entityType.isAcceptableOrUnknown(data['entity_type']!, _entityTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityTypeMeta);
+    }
+    if (data.containsKey('entity_id')) {
+      context.handle(
+        _entityIdMeta,
+        entityId.isAcceptableOrUnknown(data['entity_id']!, _entityIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entityIdMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('server_result_id')) {
+      context.handle(
+        _serverResultIdMeta,
+        serverResultId.isAcceptableOrUnknown(
+          data['server_result_id']!,
+          _serverResultIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    if (data.containsKey('acked_at_utc')) {
+      context.handle(
+        _ackedAtUtcMeta,
+        ackedAtUtc.isAcceptableOrUnknown(
+          data['acked_at_utc']!,
+          _ackedAtUtcMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SyncOutboxData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SyncOutboxData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      operationId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}operation_id'],
+      )!,
+      storeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}store_id'],
+      )!,
+      entityType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_type'],
+      )!,
+      entityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entity_id'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      serverResultId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_result_id'],
+      ),
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+      ackedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}acked_at_utc'],
+      ),
+    );
+  }
+
+  @override
+  $SyncOutboxTable createAlias(String alias) {
+    return $SyncOutboxTable(attachedDatabase, alias);
+  }
+}
+
+class SyncOutboxData extends DataClass implements Insertable<SyncOutboxData> {
+  final String id;
+  final String operationId;
+  final String storeId;
+  final String entityType;
+  final String entityId;
+  final String payloadJson;
+  final String status;
+  final int attempts;
+  final String? lastError;
+  final String? serverResultId;
+  final DateTime createdAtUtc;
+  final DateTime updatedAtUtc;
+  final DateTime? ackedAtUtc;
+  const SyncOutboxData({
+    required this.id,
+    required this.operationId,
+    required this.storeId,
+    required this.entityType,
+    required this.entityId,
+    required this.payloadJson,
+    required this.status,
+    required this.attempts,
+    this.lastError,
+    this.serverResultId,
+    required this.createdAtUtc,
+    required this.updatedAtUtc,
+    this.ackedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['operation_id'] = Variable<String>(operationId);
+    map['store_id'] = Variable<String>(storeId);
+    map['entity_type'] = Variable<String>(entityType);
+    map['entity_id'] = Variable<String>(entityId);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['status'] = Variable<String>(status);
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || serverResultId != null) {
+      map['server_result_id'] = Variable<String>(serverResultId);
+    }
+    map['created_at_utc'] = Variable<DateTime>(createdAtUtc);
+    map['updated_at_utc'] = Variable<DateTime>(updatedAtUtc);
+    if (!nullToAbsent || ackedAtUtc != null) {
+      map['acked_at_utc'] = Variable<DateTime>(ackedAtUtc);
+    }
+    return map;
+  }
+
+  SyncOutboxCompanion toCompanion(bool nullToAbsent) {
+    return SyncOutboxCompanion(
+      id: Value(id),
+      operationId: Value(operationId),
+      storeId: Value(storeId),
+      entityType: Value(entityType),
+      entityId: Value(entityId),
+      payloadJson: Value(payloadJson),
+      status: Value(status),
+      attempts: Value(attempts),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      serverResultId: serverResultId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverResultId),
+      createdAtUtc: Value(createdAtUtc),
+      updatedAtUtc: Value(updatedAtUtc),
+      ackedAtUtc: ackedAtUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ackedAtUtc),
+    );
+  }
+
+  factory SyncOutboxData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SyncOutboxData(
+      id: serializer.fromJson<String>(json['id']),
+      operationId: serializer.fromJson<String>(json['operationId']),
+      storeId: serializer.fromJson<String>(json['storeId']),
+      entityType: serializer.fromJson<String>(json['entityType']),
+      entityId: serializer.fromJson<String>(json['entityId']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      status: serializer.fromJson<String>(json['status']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      serverResultId: serializer.fromJson<String?>(json['serverResultId']),
+      createdAtUtc: serializer.fromJson<DateTime>(json['createdAtUtc']),
+      updatedAtUtc: serializer.fromJson<DateTime>(json['updatedAtUtc']),
+      ackedAtUtc: serializer.fromJson<DateTime?>(json['ackedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'operationId': serializer.toJson<String>(operationId),
+      'storeId': serializer.toJson<String>(storeId),
+      'entityType': serializer.toJson<String>(entityType),
+      'entityId': serializer.toJson<String>(entityId),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'status': serializer.toJson<String>(status),
+      'attempts': serializer.toJson<int>(attempts),
+      'lastError': serializer.toJson<String?>(lastError),
+      'serverResultId': serializer.toJson<String?>(serverResultId),
+      'createdAtUtc': serializer.toJson<DateTime>(createdAtUtc),
+      'updatedAtUtc': serializer.toJson<DateTime>(updatedAtUtc),
+      'ackedAtUtc': serializer.toJson<DateTime?>(ackedAtUtc),
+    };
+  }
+
+  SyncOutboxData copyWith({
+    String? id,
+    String? operationId,
+    String? storeId,
+    String? entityType,
+    String? entityId,
+    String? payloadJson,
+    String? status,
+    int? attempts,
+    Value<String?> lastError = const Value.absent(),
+    Value<String?> serverResultId = const Value.absent(),
+    DateTime? createdAtUtc,
+    DateTime? updatedAtUtc,
+    Value<DateTime?> ackedAtUtc = const Value.absent(),
+  }) => SyncOutboxData(
+    id: id ?? this.id,
+    operationId: operationId ?? this.operationId,
+    storeId: storeId ?? this.storeId,
+    entityType: entityType ?? this.entityType,
+    entityId: entityId ?? this.entityId,
+    payloadJson: payloadJson ?? this.payloadJson,
+    status: status ?? this.status,
+    attempts: attempts ?? this.attempts,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    serverResultId: serverResultId.present
+        ? serverResultId.value
+        : this.serverResultId,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+    ackedAtUtc: ackedAtUtc.present ? ackedAtUtc.value : this.ackedAtUtc,
+  );
+  SyncOutboxData copyWithCompanion(SyncOutboxCompanion data) {
+    return SyncOutboxData(
+      id: data.id.present ? data.id.value : this.id,
+      operationId: data.operationId.present
+          ? data.operationId.value
+          : this.operationId,
+      storeId: data.storeId.present ? data.storeId.value : this.storeId,
+      entityType: data.entityType.present
+          ? data.entityType.value
+          : this.entityType,
+      entityId: data.entityId.present ? data.entityId.value : this.entityId,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      status: data.status.present ? data.status.value : this.status,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      serverResultId: data.serverResultId.present
+          ? data.serverResultId.value
+          : this.serverResultId,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+      ackedAtUtc: data.ackedAtUtc.present
+          ? data.ackedAtUtc.value
+          : this.ackedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxData(')
+          ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
+          ..write('storeId: $storeId, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('status: $status, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('serverResultId: $serverResultId, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('ackedAtUtc: $ackedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    operationId,
+    storeId,
+    entityType,
+    entityId,
+    payloadJson,
+    status,
+    attempts,
+    lastError,
+    serverResultId,
+    createdAtUtc,
+    updatedAtUtc,
+    ackedAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SyncOutboxData &&
+          other.id == this.id &&
+          other.operationId == this.operationId &&
+          other.storeId == this.storeId &&
+          other.entityType == this.entityType &&
+          other.entityId == this.entityId &&
+          other.payloadJson == this.payloadJson &&
+          other.status == this.status &&
+          other.attempts == this.attempts &&
+          other.lastError == this.lastError &&
+          other.serverResultId == this.serverResultId &&
+          other.createdAtUtc == this.createdAtUtc &&
+          other.updatedAtUtc == this.updatedAtUtc &&
+          other.ackedAtUtc == this.ackedAtUtc);
+}
+
+class SyncOutboxCompanion extends UpdateCompanion<SyncOutboxData> {
+  final Value<String> id;
+  final Value<String> operationId;
+  final Value<String> storeId;
+  final Value<String> entityType;
+  final Value<String> entityId;
+  final Value<String> payloadJson;
+  final Value<String> status;
+  final Value<int> attempts;
+  final Value<String?> lastError;
+  final Value<String?> serverResultId;
+  final Value<DateTime> createdAtUtc;
+  final Value<DateTime> updatedAtUtc;
+  final Value<DateTime?> ackedAtUtc;
+  final Value<int> rowid;
+  const SyncOutboxCompanion({
+    this.id = const Value.absent(),
+    this.operationId = const Value.absent(),
+    this.storeId = const Value.absent(),
+    this.entityType = const Value.absent(),
+    this.entityId = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.status = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.serverResultId = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.ackedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SyncOutboxCompanion.insert({
+    required String id,
+    required String operationId,
+    required String storeId,
+    required String entityType,
+    required String entityId,
+    required String payloadJson,
+    this.status = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.serverResultId = const Value.absent(),
+    required DateTime createdAtUtc,
+    required DateTime updatedAtUtc,
+    this.ackedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       operationId = Value(operationId),
+       storeId = Value(storeId),
+       entityType = Value(entityType),
+       entityId = Value(entityId),
+       payloadJson = Value(payloadJson),
+       createdAtUtc = Value(createdAtUtc),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<SyncOutboxData> custom({
+    Expression<String>? id,
+    Expression<String>? operationId,
+    Expression<String>? storeId,
+    Expression<String>? entityType,
+    Expression<String>? entityId,
+    Expression<String>? payloadJson,
+    Expression<String>? status,
+    Expression<int>? attempts,
+    Expression<String>? lastError,
+    Expression<String>? serverResultId,
+    Expression<DateTime>? createdAtUtc,
+    Expression<DateTime>? updatedAtUtc,
+    Expression<DateTime>? ackedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (operationId != null) 'operation_id': operationId,
+      if (storeId != null) 'store_id': storeId,
+      if (entityType != null) 'entity_type': entityType,
+      if (entityId != null) 'entity_id': entityId,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (status != null) 'status': status,
+      if (attempts != null) 'attempts': attempts,
+      if (lastError != null) 'last_error': lastError,
+      if (serverResultId != null) 'server_result_id': serverResultId,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (ackedAtUtc != null) 'acked_at_utc': ackedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SyncOutboxCompanion copyWith({
+    Value<String>? id,
+    Value<String>? operationId,
+    Value<String>? storeId,
+    Value<String>? entityType,
+    Value<String>? entityId,
+    Value<String>? payloadJson,
+    Value<String>? status,
+    Value<int>? attempts,
+    Value<String?>? lastError,
+    Value<String?>? serverResultId,
+    Value<DateTime>? createdAtUtc,
+    Value<DateTime>? updatedAtUtc,
+    Value<DateTime?>? ackedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return SyncOutboxCompanion(
+      id: id ?? this.id,
+      operationId: operationId ?? this.operationId,
+      storeId: storeId ?? this.storeId,
+      entityType: entityType ?? this.entityType,
+      entityId: entityId ?? this.entityId,
+      payloadJson: payloadJson ?? this.payloadJson,
+      status: status ?? this.status,
+      attempts: attempts ?? this.attempts,
+      lastError: lastError ?? this.lastError,
+      serverResultId: serverResultId ?? this.serverResultId,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      ackedAtUtc: ackedAtUtc ?? this.ackedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (operationId.present) {
+      map['operation_id'] = Variable<String>(operationId.value);
+    }
+    if (storeId.present) {
+      map['store_id'] = Variable<String>(storeId.value);
+    }
+    if (entityType.present) {
+      map['entity_type'] = Variable<String>(entityType.value);
+    }
+    if (entityId.present) {
+      map['entity_id'] = Variable<String>(entityId.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (serverResultId.present) {
+      map['server_result_id'] = Variable<String>(serverResultId.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<DateTime>(createdAtUtc.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<DateTime>(updatedAtUtc.value);
+    }
+    if (ackedAtUtc.present) {
+      map['acked_at_utc'] = Variable<DateTime>(ackedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SyncOutboxCompanion(')
+          ..write('id: $id, ')
+          ..write('operationId: $operationId, ')
+          ..write('storeId: $storeId, ')
+          ..write('entityType: $entityType, ')
+          ..write('entityId: $entityId, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('status: $status, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('serverResultId: $serverResultId, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('ackedAtUtc: $ackedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OfflineQuotasTable extends OfflineQuotas
+    with TableInfo<$OfflineQuotasTable, OfflineQuota> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OfflineQuotasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _productIdMeta = const VerificationMeta(
+    'productId',
+  );
+  @override
+  late final GeneratedColumn<String> productId = GeneratedColumn<String>(
+    'product_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES products (id)',
+    ),
+  );
+  static const VerificationMeta _storeIdMeta = const VerificationMeta(
+    'storeId',
+  );
+  @override
+  late final GeneratedColumn<String> storeId = GeneratedColumn<String>(
+    'store_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES stores (id)',
+    ),
+  );
+  static const VerificationMeta _allocatedScaledMeta = const VerificationMeta(
+    'allocatedScaled',
+  );
+  @override
+  late final GeneratedColumn<int> allocatedScaled = GeneratedColumn<int>(
+    'allocated_scaled',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _consumedScaledMeta = const VerificationMeta(
+    'consumedScaled',
+  );
+  @override
+  late final GeneratedColumn<int> consumedScaled = GeneratedColumn<int>(
+    'consumed_scaled',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _updatedAtUtcMeta = const VerificationMeta(
+    'updatedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAtUtc = GeneratedColumn<DateTime>(
+    'updated_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    productId,
+    storeId,
+    allocatedScaled,
+    consumedScaled,
+    serverVersion,
+    updatedAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'offline_quotas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OfflineQuota> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('product_id')) {
+      context.handle(
+        _productIdMeta,
+        productId.isAcceptableOrUnknown(data['product_id']!, _productIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_productIdMeta);
+    }
+    if (data.containsKey('store_id')) {
+      context.handle(
+        _storeIdMeta,
+        storeId.isAcceptableOrUnknown(data['store_id']!, _storeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storeIdMeta);
+    }
+    if (data.containsKey('allocated_scaled')) {
+      context.handle(
+        _allocatedScaledMeta,
+        allocatedScaled.isAcceptableOrUnknown(
+          data['allocated_scaled']!,
+          _allocatedScaledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('consumed_scaled')) {
+      context.handle(
+        _consumedScaledMeta,
+        consumedScaled.isAcceptableOrUnknown(
+          data['consumed_scaled']!,
+          _consumedScaledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at_utc')) {
+      context.handle(
+        _updatedAtUtcMeta,
+        updatedAtUtc.isAcceptableOrUnknown(
+          data['updated_at_utc']!,
+          _updatedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {productId};
+  @override
+  OfflineQuota map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OfflineQuota(
+      productId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}product_id'],
+      )!,
+      storeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}store_id'],
+      )!,
+      allocatedScaled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}allocated_scaled'],
+      )!,
+      consumedScaled: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}consumed_scaled'],
+      )!,
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      )!,
+      updatedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $OfflineQuotasTable createAlias(String alias) {
+    return $OfflineQuotasTable(attachedDatabase, alias);
+  }
+}
+
+class OfflineQuota extends DataClass implements Insertable<OfflineQuota> {
+  final String productId;
+  final String storeId;
+  final int allocatedScaled;
+  final int consumedScaled;
+  final int serverVersion;
+  final DateTime updatedAtUtc;
+  const OfflineQuota({
+    required this.productId,
+    required this.storeId,
+    required this.allocatedScaled,
+    required this.consumedScaled,
+    required this.serverVersion,
+    required this.updatedAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['product_id'] = Variable<String>(productId);
+    map['store_id'] = Variable<String>(storeId);
+    map['allocated_scaled'] = Variable<int>(allocatedScaled);
+    map['consumed_scaled'] = Variable<int>(consumedScaled);
+    map['server_version'] = Variable<int>(serverVersion);
+    map['updated_at_utc'] = Variable<DateTime>(updatedAtUtc);
+    return map;
+  }
+
+  OfflineQuotasCompanion toCompanion(bool nullToAbsent) {
+    return OfflineQuotasCompanion(
+      productId: Value(productId),
+      storeId: Value(storeId),
+      allocatedScaled: Value(allocatedScaled),
+      consumedScaled: Value(consumedScaled),
+      serverVersion: Value(serverVersion),
+      updatedAtUtc: Value(updatedAtUtc),
+    );
+  }
+
+  factory OfflineQuota.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OfflineQuota(
+      productId: serializer.fromJson<String>(json['productId']),
+      storeId: serializer.fromJson<String>(json['storeId']),
+      allocatedScaled: serializer.fromJson<int>(json['allocatedScaled']),
+      consumedScaled: serializer.fromJson<int>(json['consumedScaled']),
+      serverVersion: serializer.fromJson<int>(json['serverVersion']),
+      updatedAtUtc: serializer.fromJson<DateTime>(json['updatedAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'productId': serializer.toJson<String>(productId),
+      'storeId': serializer.toJson<String>(storeId),
+      'allocatedScaled': serializer.toJson<int>(allocatedScaled),
+      'consumedScaled': serializer.toJson<int>(consumedScaled),
+      'serverVersion': serializer.toJson<int>(serverVersion),
+      'updatedAtUtc': serializer.toJson<DateTime>(updatedAtUtc),
+    };
+  }
+
+  OfflineQuota copyWith({
+    String? productId,
+    String? storeId,
+    int? allocatedScaled,
+    int? consumedScaled,
+    int? serverVersion,
+    DateTime? updatedAtUtc,
+  }) => OfflineQuota(
+    productId: productId ?? this.productId,
+    storeId: storeId ?? this.storeId,
+    allocatedScaled: allocatedScaled ?? this.allocatedScaled,
+    consumedScaled: consumedScaled ?? this.consumedScaled,
+    serverVersion: serverVersion ?? this.serverVersion,
+    updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+  );
+  OfflineQuota copyWithCompanion(OfflineQuotasCompanion data) {
+    return OfflineQuota(
+      productId: data.productId.present ? data.productId.value : this.productId,
+      storeId: data.storeId.present ? data.storeId.value : this.storeId,
+      allocatedScaled: data.allocatedScaled.present
+          ? data.allocatedScaled.value
+          : this.allocatedScaled,
+      consumedScaled: data.consumedScaled.present
+          ? data.consumedScaled.value
+          : this.consumedScaled,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      updatedAtUtc: data.updatedAtUtc.present
+          ? data.updatedAtUtc.value
+          : this.updatedAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfflineQuota(')
+          ..write('productId: $productId, ')
+          ..write('storeId: $storeId, ')
+          ..write('allocatedScaled: $allocatedScaled, ')
+          ..write('consumedScaled: $consumedScaled, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('updatedAtUtc: $updatedAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    productId,
+    storeId,
+    allocatedScaled,
+    consumedScaled,
+    serverVersion,
+    updatedAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OfflineQuota &&
+          other.productId == this.productId &&
+          other.storeId == this.storeId &&
+          other.allocatedScaled == this.allocatedScaled &&
+          other.consumedScaled == this.consumedScaled &&
+          other.serverVersion == this.serverVersion &&
+          other.updatedAtUtc == this.updatedAtUtc);
+}
+
+class OfflineQuotasCompanion extends UpdateCompanion<OfflineQuota> {
+  final Value<String> productId;
+  final Value<String> storeId;
+  final Value<int> allocatedScaled;
+  final Value<int> consumedScaled;
+  final Value<int> serverVersion;
+  final Value<DateTime> updatedAtUtc;
+  final Value<int> rowid;
+  const OfflineQuotasCompanion({
+    this.productId = const Value.absent(),
+    this.storeId = const Value.absent(),
+    this.allocatedScaled = const Value.absent(),
+    this.consumedScaled = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.updatedAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OfflineQuotasCompanion.insert({
+    required String productId,
+    required String storeId,
+    this.allocatedScaled = const Value.absent(),
+    this.consumedScaled = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    required DateTime updatedAtUtc,
+    this.rowid = const Value.absent(),
+  }) : productId = Value(productId),
+       storeId = Value(storeId),
+       updatedAtUtc = Value(updatedAtUtc);
+  static Insertable<OfflineQuota> custom({
+    Expression<String>? productId,
+    Expression<String>? storeId,
+    Expression<int>? allocatedScaled,
+    Expression<int>? consumedScaled,
+    Expression<int>? serverVersion,
+    Expression<DateTime>? updatedAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (productId != null) 'product_id': productId,
+      if (storeId != null) 'store_id': storeId,
+      if (allocatedScaled != null) 'allocated_scaled': allocatedScaled,
+      if (consumedScaled != null) 'consumed_scaled': consumedScaled,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (updatedAtUtc != null) 'updated_at_utc': updatedAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OfflineQuotasCompanion copyWith({
+    Value<String>? productId,
+    Value<String>? storeId,
+    Value<int>? allocatedScaled,
+    Value<int>? consumedScaled,
+    Value<int>? serverVersion,
+    Value<DateTime>? updatedAtUtc,
+    Value<int>? rowid,
+  }) {
+    return OfflineQuotasCompanion(
+      productId: productId ?? this.productId,
+      storeId: storeId ?? this.storeId,
+      allocatedScaled: allocatedScaled ?? this.allocatedScaled,
+      consumedScaled: consumedScaled ?? this.consumedScaled,
+      serverVersion: serverVersion ?? this.serverVersion,
+      updatedAtUtc: updatedAtUtc ?? this.updatedAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (productId.present) {
+      map['product_id'] = Variable<String>(productId.value);
+    }
+    if (storeId.present) {
+      map['store_id'] = Variable<String>(storeId.value);
+    }
+    if (allocatedScaled.present) {
+      map['allocated_scaled'] = Variable<int>(allocatedScaled.value);
+    }
+    if (consumedScaled.present) {
+      map['consumed_scaled'] = Variable<int>(consumedScaled.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (updatedAtUtc.present) {
+      map['updated_at_utc'] = Variable<DateTime>(updatedAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfflineQuotasCompanion(')
+          ..write('productId: $productId, ')
+          ..write('storeId: $storeId, ')
+          ..write('allocatedScaled: $allocatedScaled, ')
+          ..write('consumedScaled: $consumedScaled, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('updatedAtUtc: $updatedAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -14035,6 +15266,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AuditEventsTable auditEvents = $AuditEventsTable(this);
   late final $AlertAcknowledgementsTable alertAcknowledgements =
       $AlertAcknowledgementsTable(this);
+  late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
+  late final $OfflineQuotasTable offlineQuotas = $OfflineQuotasTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -14066,6 +15299,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     inventoryCountLines,
     auditEvents,
     alertAcknowledgements,
+    syncOutbox,
+    offlineQuotas,
   ];
 }
 
@@ -14384,6 +15619,42 @@ final class $$StoresTableReferences
     final cache = $_typedResult.readTableOrNull(
       _alertAcknowledgementsRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SyncOutboxTable, List<SyncOutboxData>>
+  _syncOutboxRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.syncOutbox,
+    aliasName: 'stores__id__sync_outbox__store_id',
+  );
+
+  $$SyncOutboxTableProcessedTableManager get syncOutboxRefs {
+    final manager = $$SyncOutboxTableTableManager(
+      $_db,
+      $_db.syncOutbox,
+    ).filter((f) => f.storeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_syncOutboxRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OfflineQuotasTable, List<OfflineQuota>>
+  _offlineQuotasRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.offlineQuotas,
+    aliasName: 'stores__id__offline_quotas__store_id',
+  );
+
+  $$OfflineQuotasTableProcessedTableManager get offlineQuotasRefs {
+    final manager = $$OfflineQuotasTableTableManager(
+      $_db,
+      $_db.offlineQuotas,
+    ).filter((f) => f.storeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_offlineQuotasRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -14822,6 +16093,56 @@ class $$StoresTableFilterComposer
                     $removeJoinBuilderFromRootComposer,
               ),
         );
+    return f(composer);
+  }
+
+  Expression<bool> syncOutboxRefs(
+    Expression<bool> Function($$SyncOutboxTableFilterComposer f) f,
+  ) {
+    final $$SyncOutboxTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.syncOutbox,
+      getReferencedColumn: (t) => t.storeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncOutboxTableFilterComposer(
+            $db: $db,
+            $table: $db.syncOutbox,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> offlineQuotasRefs(
+    Expression<bool> Function($$OfflineQuotasTableFilterComposer f) f,
+  ) {
+    final $$OfflineQuotasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.offlineQuotas,
+      getReferencedColumn: (t) => t.storeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OfflineQuotasTableFilterComposer(
+            $db: $db,
+            $table: $db.offlineQuotas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
     return f(composer);
   }
 }
@@ -15314,6 +16635,56 @@ class $$StoresTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> syncOutboxRefs<T extends Object>(
+    Expression<T> Function($$SyncOutboxTableAnnotationComposer a) f,
+  ) {
+    final $$SyncOutboxTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.syncOutbox,
+      getReferencedColumn: (t) => t.storeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SyncOutboxTableAnnotationComposer(
+            $db: $db,
+            $table: $db.syncOutbox,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> offlineQuotasRefs<T extends Object>(
+    Expression<T> Function($$OfflineQuotasTableAnnotationComposer a) f,
+  ) {
+    final $$OfflineQuotasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.offlineQuotas,
+      getReferencedColumn: (t) => t.storeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OfflineQuotasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.offlineQuotas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$StoresTableTableManager
@@ -15345,6 +16716,8 @@ class $$StoresTableTableManager
             bool inventoryCountsRefs,
             bool auditEventsRefs,
             bool alertAcknowledgementsRefs,
+            bool syncOutboxRefs,
+            bool offlineQuotasRefs,
           })
         > {
   $$StoresTableTableManager(_$AppDatabase db, $StoresTable table)
@@ -15412,8 +16785,10 @@ class $$StoresTableTableManager
               ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) =>
-                    (e.readTable(table), $$StoresTableReferences(db, table, e)),
+                (e) => (
+                  e.readTable<$StoresTable, Store>(table),
+                  $$StoresTableReferences(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback:
@@ -15433,6 +16808,8 @@ class $$StoresTableTableManager
                 inventoryCountsRefs = false,
                 auditEventsRefs = false,
                 alertAcknowledgementsRefs = false,
+                syncOutboxRefs = false,
+                offlineQuotasRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -15452,15 +16829,18 @@ class $$StoresTableTableManager
                     if (inventoryCountsRefs) db.inventoryCounts,
                     if (auditEventsRefs) db.auditEvents,
                     if (alertAcknowledgementsRefs) db.alertAcknowledgements,
+                    if (syncOutboxRefs) db.syncOutbox,
+                    if (offlineQuotasRefs) db.offlineQuotas,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (localUsersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          LocalUser
+                          LocalUser,
+                          $LocalUsersTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15471,17 +16851,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).localUsersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (cashAccountsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          CashAccount
+                          CashAccount,
+                          $CashAccountsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15492,17 +16871,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).cashAccountsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (categoriesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          Category
+                          Category,
+                          $CategoriesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15513,14 +16891,17 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).categoriesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (productsRefs)
-                        await $_getPrefetchedData<Store, $StoresTable, Product>(
+                        await $_getPrefetchedDataByColumns<
+                          Store,
+                          $StoresTable,
+                          Product,
+                          $ProductsTable
+                        >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
                               ._productsRefsTable(db),
@@ -15530,17 +16911,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).productsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (suppliersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          Supplier
+                          Supplier,
+                          $SuppliersTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15551,17 +16931,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).suppliersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (expenseCategoriesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          ExpenseCategory
+                          ExpenseCategory,
+                          $ExpenseCategoriesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15572,17 +16951,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).expenseCategoriesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (stockReceiptsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          StockReceipt
+                          StockReceipt,
+                          $StockReceiptsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15593,17 +16971,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).stockReceiptsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (stockMovementsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          StockMovement
+                          StockMovement,
+                          $StockMovementsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15614,30 +16991,32 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).stockMovementsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (salesRefs)
-                        await $_getPrefetchedData<Store, $StoresTable, Sale>(
+                        await $_getPrefetchedDataByColumns<
+                          Store,
+                          $StoresTable,
+                          Sale,
+                          $SalesTable
+                        >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
                               ._salesRefsTable(db),
                           managerFromTypedResult: (p0) =>
                               $$StoresTableReferences(db, table, p0).salesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (cashTransfersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          CashTransfer
+                          CashTransfer,
+                          $CashTransfersTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15648,17 +17027,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).cashTransfersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (supplierPaymentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          SupplierPayment
+                          SupplierPayment,
+                          $SupplierPaymentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15669,17 +17047,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).supplierPaymentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (operatingExpensesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          OperatingExpense
+                          OperatingExpense,
+                          $OperatingExpensesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15690,17 +17067,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).operatingExpensesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (inventoryCountsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          InventoryCount
+                          InventoryCount,
+                          $InventoryCountsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15711,17 +17087,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).inventoryCountsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (auditEventsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          AuditEvent
+                          AuditEvent,
+                          $AuditEventsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15732,17 +17107,16 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).auditEventsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                       if (alertAcknowledgementsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Store,
                           $StoresTable,
-                          AlertAcknowledgement
+                          AlertAcknowledgement,
+                          $AlertAcknowledgementsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StoresTableReferences
@@ -15753,10 +17127,48 @@ class $$StoresTableTableManager
                                 table,
                                 p0,
                               ).alertAcknowledgementsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.storeId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
+                          typedResults: items,
+                        ),
+                      if (syncOutboxRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Store,
+                          $StoresTable,
+                          SyncOutboxData,
+                          $SyncOutboxTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StoresTableReferences
+                              ._syncOutboxRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StoresTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).syncOutboxRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
+                          typedResults: items,
+                        ),
+                      if (offlineQuotasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Store,
+                          $StoresTable,
+                          OfflineQuota,
+                          $OfflineQuotasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$StoresTableReferences
+                              ._offlineQuotasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$StoresTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).offlineQuotasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'store_id',
                           typedResults: items,
                         ),
                     ];
@@ -15795,6 +17207,8 @@ typedef $$StoresTableProcessedTableManager =
         bool inventoryCountsRefs,
         bool auditEventsRefs,
         bool alertAcknowledgementsRefs,
+        bool syncOutboxRefs,
+        bool offlineQuotasRefs,
       })
     >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
@@ -15937,7 +17351,16 @@ class $$AppSettingsTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$AppSettingsTable, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, $AppSettingsTable, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -16424,7 +17847,7 @@ class $$LocalUsersTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$LocalUsersTable, LocalUser>(table),
                   $$LocalUsersTableReferences(db, table, e),
                 ),
               )
@@ -16474,10 +17897,11 @@ class $$LocalUsersTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (auditEventsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           LocalUser,
                           $LocalUsersTable,
-                          AuditEvent
+                          AuditEvent,
+                          $AuditEventsTable
                         >(
                           currentTable: table,
                           referencedTable: $$LocalUsersTableReferences
@@ -16488,17 +17912,16 @@ class $$LocalUsersTableTableManager
                                 table,
                                 p0,
                               ).auditEventsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.userId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'user_id',
                           typedResults: items,
                         ),
                       if (alertAcknowledgementsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           LocalUser,
                           $LocalUsersTable,
-                          AlertAcknowledgement
+                          AlertAcknowledgement,
+                          $AlertAcknowledgementsTable
                         >(
                           currentTable: table,
                           referencedTable: $$LocalUsersTableReferences
@@ -16509,10 +17932,8 @@ class $$LocalUsersTableTableManager
                                 table,
                                 p0,
                               ).alertAcknowledgementsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.userId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'user_id',
                           typedResults: items,
                         ),
                     ];
@@ -17335,7 +18756,7 @@ class $$CashAccountsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$CashAccountsTable, CashAccount>(table),
                   $$CashAccountsTableReferences(db, table, e),
                 ),
               )
@@ -17395,10 +18816,11 @@ class $$CashAccountsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (paymentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          Payment
+                          Payment,
+                          $PaymentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17409,17 +18831,16 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).paymentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.cashAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'cash_account_id',
                           typedResults: items,
                         ),
                       if (cashLedgerEntriesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          CashLedgerEntry
+                          CashLedgerEntry,
+                          $CashLedgerEntriesTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17430,17 +18851,16 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).cashLedgerEntriesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.cashAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'cash_account_id',
                           typedResults: items,
                         ),
                       if (outgoingTransfers)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          CashTransfer
+                          CashTransfer,
+                          $CashTransfersTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17451,17 +18871,16 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).outgoingTransfers,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.sourceAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'source_account_id',
                           typedResults: items,
                         ),
                       if (incomingTransfers)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          CashTransfer
+                          CashTransfer,
+                          $CashTransfersTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17472,17 +18891,16 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).incomingTransfers,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.destinationAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'destination_account_id',
                           typedResults: items,
                         ),
                       if (cashSessionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          CashSession
+                          CashSession,
+                          $CashSessionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17493,17 +18911,16 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).cashSessionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.cashAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'cash_account_id',
                           typedResults: items,
                         ),
                       if (supplierPaymentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          SupplierPayment
+                          SupplierPayment,
+                          $SupplierPaymentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17514,17 +18931,16 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).supplierPaymentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.cashAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'cash_account_id',
                           typedResults: items,
                         ),
                       if (operatingExpensesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           CashAccount,
                           $CashAccountsTable,
-                          OperatingExpense
+                          OperatingExpense,
+                          $OperatingExpensesTable
                         >(
                           currentTable: table,
                           referencedTable: $$CashAccountsTableReferences
@@ -17535,10 +18951,8 @@ class $$CashAccountsTableTableManager
                                 table,
                                 p0,
                               ).operatingExpensesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.cashAccountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'cash_account_id',
                           typedResults: items,
                         ),
                     ];
@@ -17913,7 +19327,7 @@ class $$CategoriesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$CategoriesTable, Category>(table),
                   $$CategoriesTableReferences(db, table, e),
                 ),
               )
@@ -17955,10 +19369,11 @@ class $$CategoriesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (productsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       Category,
                       $CategoriesTable,
-                      Product
+                      Product,
+                      $ProductsTable
                     >(
                       currentTable: table,
                       referencedTable: $$CategoriesTableReferences
@@ -17969,8 +19384,8 @@ class $$CategoriesTableTableManager
                             table,
                             p0,
                           ).productsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.categoryId == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'category_id',
                       typedResults: items,
                     ),
                 ];
@@ -18182,6 +19597,24 @@ final class $$ProductsTableReferences
     final cache = $_typedResult.readTableOrNull(
       _inventoryCountLinesRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$OfflineQuotasTable, List<OfflineQuota>>
+  _offlineQuotasRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.offlineQuotas,
+    aliasName: 'products__id__offline_quotas__product_id',
+  );
+
+  $$OfflineQuotasTableProcessedTableManager get offlineQuotasRefs {
+    final manager = $$OfflineQuotasTableTableManager(
+      $_db,
+      $_db.offlineQuotas,
+    ).filter((f) => f.productId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_offlineQuotasRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -18444,6 +19877,31 @@ class $$ProductsTableFilterComposer
           }) => $$InventoryCountLinesTableFilterComposer(
             $db: $db,
             $table: $db.inventoryCountLines,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> offlineQuotasRefs(
+    Expression<bool> Function($$OfflineQuotasTableFilterComposer f) f,
+  ) {
+    final $$OfflineQuotasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.offlineQuotas,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OfflineQuotasTableFilterComposer(
+            $db: $db,
+            $table: $db.offlineQuotas,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -18826,6 +20284,31 @@ class $$ProductsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> offlineQuotasRefs<T extends Object>(
+    Expression<T> Function($$OfflineQuotasTableAnnotationComposer a) f,
+  ) {
+    final $$OfflineQuotasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.offlineQuotas,
+      getReferencedColumn: (t) => t.productId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OfflineQuotasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.offlineQuotas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ProductsTableTableManager
@@ -18850,6 +20333,7 @@ class $$ProductsTableTableManager
             bool stockMovementsRefs,
             bool saleLinesRefs,
             bool inventoryCountLinesRefs,
+            bool offlineQuotasRefs,
           })
         > {
   $$ProductsTableTableManager(_$AppDatabase db, $ProductsTable table)
@@ -18934,7 +20418,7 @@ class $$ProductsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ProductsTable, Product>(table),
                   $$ProductsTableReferences(db, table, e),
                 ),
               )
@@ -18949,6 +20433,7 @@ class $$ProductsTableTableManager
                 stockMovementsRefs = false,
                 saleLinesRefs = false,
                 inventoryCountLinesRefs = false,
+                offlineQuotasRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -18959,6 +20444,7 @@ class $$ProductsTableTableManager
                     if (stockMovementsRefs) db.stockMovements,
                     if (saleLinesRefs) db.saleLines,
                     if (inventoryCountLinesRefs) db.inventoryCountLines,
+                    if (offlineQuotasRefs) db.offlineQuotas,
                   ],
                   addJoins:
                       <
@@ -19004,10 +20490,11 @@ class $$ProductsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (productBarcodesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Product,
                           $ProductsTable,
-                          ProductBarcode
+                          ProductBarcode,
+                          $ProductBarcodesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProductsTableReferences
@@ -19018,17 +20505,16 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).productBarcodesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.productId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
                           typedResults: items,
                         ),
                       if (stockBatchesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Product,
                           $ProductsTable,
-                          StockBatche
+                          StockBatche,
+                          $StockBatchesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProductsTableReferences
@@ -19039,17 +20525,16 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).stockBatchesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.productId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
                           typedResults: items,
                         ),
                       if (stockReceiptLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Product,
                           $ProductsTable,
-                          StockReceiptLine
+                          StockReceiptLine,
+                          $StockReceiptLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProductsTableReferences
@@ -19060,17 +20545,16 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).stockReceiptLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.productId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
                           typedResults: items,
                         ),
                       if (stockMovementsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Product,
                           $ProductsTable,
-                          StockMovement
+                          StockMovement,
+                          $StockMovementsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProductsTableReferences
@@ -19081,17 +20565,16 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).stockMovementsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.productId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
                           typedResults: items,
                         ),
                       if (saleLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Product,
                           $ProductsTable,
-                          SaleLine
+                          SaleLine,
+                          $SaleLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProductsTableReferences
@@ -19102,17 +20585,16 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).saleLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.productId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
                           typedResults: items,
                         ),
                       if (inventoryCountLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Product,
                           $ProductsTable,
-                          InventoryCountLine
+                          InventoryCountLine,
+                          $InventoryCountLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ProductsTableReferences
@@ -19123,10 +20605,28 @@ class $$ProductsTableTableManager
                                 table,
                                 p0,
                               ).inventoryCountLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.productId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
+                          typedResults: items,
+                        ),
+                      if (offlineQuotasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Product,
+                          $ProductsTable,
+                          OfflineQuota,
+                          $OfflineQuotasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProductsTableReferences
+                              ._offlineQuotasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProductsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).offlineQuotasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'product_id',
                           typedResults: items,
                         ),
                     ];
@@ -19158,6 +20658,7 @@ typedef $$ProductsTableProcessedTableManager =
         bool stockMovementsRefs,
         bool saleLinesRefs,
         bool inventoryCountLinesRefs,
+        bool offlineQuotasRefs,
       })
     >;
 typedef $$ProductBarcodesTableCreateCompanionBuilder =
@@ -19443,7 +20944,7 @@ class $$ProductBarcodesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ProductBarcodesTable, ProductBarcode>(table),
                   $$ProductBarcodesTableReferences(db, table, e),
                 ),
               )
@@ -20026,7 +21527,7 @@ class $$SuppliersTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SuppliersTable, Supplier>(table),
                   $$SuppliersTableReferences(db, table, e),
                 ),
               )
@@ -20078,10 +21579,11 @@ class $$SuppliersTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (stockBatchesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Supplier,
                           $SuppliersTable,
-                          StockBatche
+                          StockBatche,
+                          $StockBatchesTable
                         >(
                           currentTable: table,
                           referencedTable: $$SuppliersTableReferences
@@ -20092,17 +21594,16 @@ class $$SuppliersTableTableManager
                                 table,
                                 p0,
                               ).stockBatchesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.supplierId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'supplier_id',
                           typedResults: items,
                         ),
                       if (stockReceiptsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Supplier,
                           $SuppliersTable,
-                          StockReceipt
+                          StockReceipt,
+                          $StockReceiptsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SuppliersTableReferences
@@ -20113,17 +21614,16 @@ class $$SuppliersTableTableManager
                                 table,
                                 p0,
                               ).stockReceiptsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.supplierId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'supplier_id',
                           typedResults: items,
                         ),
                       if (supplierPaymentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           Supplier,
                           $SuppliersTable,
-                          SupplierPayment
+                          SupplierPayment,
+                          $SupplierPaymentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SuppliersTableReferences
@@ -20134,10 +21634,8 @@ class $$SuppliersTableTableManager
                                 table,
                                 p0,
                               ).supplierPaymentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.supplierId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'supplier_id',
                           typedResults: items,
                         ),
                     ];
@@ -20512,7 +22010,7 @@ class $$ExpenseCategoriesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$ExpenseCategoriesTable, ExpenseCategory>(table),
                   $$ExpenseCategoriesTableReferences(db, table, e),
                 ),
               )
@@ -20557,10 +22055,11 @@ class $$ExpenseCategoriesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (operatingExpensesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ExpenseCategory,
                           $ExpenseCategoriesTable,
-                          OperatingExpense
+                          OperatingExpense,
+                          $OperatingExpensesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ExpenseCategoriesTableReferences
@@ -20571,10 +22070,8 @@ class $$ExpenseCategoriesTableTableManager
                                 table,
                                 p0,
                               ).operatingExpensesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.expenseCategoryId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'expense_category_id',
                           typedResults: items,
                         ),
                     ];
@@ -21288,7 +22785,7 @@ class $$StockBatchesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StockBatchesTable, StockBatche>(table),
                   $$StockBatchesTableReferences(db, table, e),
                 ),
               )
@@ -21354,10 +22851,11 @@ class $$StockBatchesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (stockReceiptLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StockBatche,
                           $StockBatchesTable,
-                          StockReceiptLine
+                          StockReceiptLine,
+                          $StockReceiptLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StockBatchesTableReferences
@@ -21368,17 +22866,16 @@ class $$StockBatchesTableTableManager
                                 table,
                                 p0,
                               ).stockReceiptLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.batchId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
                           typedResults: items,
                         ),
                       if (stockMovementsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StockBatche,
                           $StockBatchesTable,
-                          StockMovement
+                          StockMovement,
+                          $StockMovementsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StockBatchesTableReferences
@@ -21389,17 +22886,16 @@ class $$StockBatchesTableTableManager
                                 table,
                                 p0,
                               ).stockMovementsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.batchId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
                           typedResults: items,
                         ),
                       if (saleBatchAllocationsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StockBatche,
                           $StockBatchesTable,
-                          SaleBatchAllocation
+                          SaleBatchAllocation,
+                          $SaleBatchAllocationsTable
                         >(
                           currentTable: table,
                           referencedTable: $$StockBatchesTableReferences
@@ -21410,17 +22906,16 @@ class $$StockBatchesTableTableManager
                                 table,
                                 p0,
                               ).saleBatchAllocationsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.batchId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
                           typedResults: items,
                         ),
                       if (inventoryCountLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StockBatche,
                           $StockBatchesTable,
-                          InventoryCountLine
+                          InventoryCountLine,
+                          $InventoryCountLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StockBatchesTableReferences
@@ -21431,10 +22926,8 @@ class $$StockBatchesTableTableManager
                                 table,
                                 p0,
                               ).inventoryCountLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.batchId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'batch_id',
                           typedResults: items,
                         ),
                     ];
@@ -21918,7 +23411,7 @@ class $$StockReceiptsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StockReceiptsTable, StockReceipt>(table),
                   $$StockReceiptsTableReferences(db, table, e),
                 ),
               )
@@ -21978,10 +23471,11 @@ class $$StockReceiptsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (stockReceiptLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           StockReceipt,
                           $StockReceiptsTable,
-                          StockReceiptLine
+                          StockReceiptLine,
+                          $StockReceiptLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$StockReceiptsTableReferences
@@ -21992,10 +23486,8 @@ class $$StockReceiptsTableTableManager
                                 table,
                                 p0,
                               ).stockReceiptLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.receiptId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'receipt_id',
                           typedResults: items,
                         ),
                     ];
@@ -22482,7 +23974,7 @@ class $$StockReceiptLinesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StockReceiptLinesTable, StockReceiptLine>(table),
                   $$StockReceiptLinesTableReferences(db, table, e),
                 ),
               )
@@ -23098,7 +24590,7 @@ class $$StockMovementsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$StockMovementsTable, StockMovement>(table),
                   $$StockMovementsTableReferences(db, table, e),
                 ),
               )
@@ -23680,8 +25172,10 @@ class $$SalesTableTableManager
               ),
           withReferenceMapper: (p0) => p0
               .map(
-                (e) =>
-                    (e.readTable(table), $$SalesTableReferences(db, table, e)),
+                (e) => (
+                  e.readTable<$SalesTable, Sale>(table),
+                  $$SalesTableReferences(db, table, e),
+                ),
               )
               .toList(),
           prefetchHooksCallback:
@@ -23725,7 +25219,12 @@ class $$SalesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (saleLinesRefs)
-                        await $_getPrefetchedData<Sale, $SalesTable, SaleLine>(
+                        await $_getPrefetchedDataByColumns<
+                          Sale,
+                          $SalesTable,
+                          SaleLine,
+                          $SaleLinesTable
+                        >(
                           currentTable: table,
                           referencedTable: $$SalesTableReferences
                               ._saleLinesRefsTable(db),
@@ -23735,14 +25234,17 @@ class $$SalesTableTableManager
                                 table,
                                 p0,
                               ).saleLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.saleId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'sale_id',
                           typedResults: items,
                         ),
                       if (paymentsRefs)
-                        await $_getPrefetchedData<Sale, $SalesTable, Payment>(
+                        await $_getPrefetchedDataByColumns<
+                          Sale,
+                          $SalesTable,
+                          Payment,
+                          $PaymentsTable
+                        >(
                           currentTable: table,
                           referencedTable: $$SalesTableReferences
                               ._paymentsRefsTable(db),
@@ -23752,10 +25254,8 @@ class $$SalesTableTableManager
                                 table,
                                 p0,
                               ).paymentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.saleId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'sale_id',
                           typedResults: items,
                         ),
                     ];
@@ -24297,7 +25797,7 @@ class $$SaleLinesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SaleLinesTable, SaleLine>(table),
                   $$SaleLinesTableReferences(db, table, e),
                 ),
               )
@@ -24357,10 +25857,11 @@ class $$SaleLinesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (saleBatchAllocationsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SaleLine,
                           $SaleLinesTable,
-                          SaleBatchAllocation
+                          SaleBatchAllocation,
+                          $SaleBatchAllocationsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SaleLinesTableReferences
@@ -24371,10 +25872,8 @@ class $$SaleLinesTableTableManager
                                 table,
                                 p0,
                               ).saleBatchAllocationsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.saleLineId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'sale_line_id',
                           typedResults: items,
                         ),
                     ];
@@ -24771,7 +26270,9 @@ class $$SaleBatchAllocationsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SaleBatchAllocationsTable, SaleBatchAllocation>(
+                    table,
+                  ),
                   $$SaleBatchAllocationsTableReferences(db, table, e),
                 ),
               )
@@ -25215,7 +26716,7 @@ class $$PaymentsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$PaymentsTable, Payment>(table),
                   $$PaymentsTableReferences(db, table, e),
                 ),
               )
@@ -25641,7 +27142,7 @@ class $$CashLedgerEntriesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$CashLedgerEntriesTable, CashLedgerEntry>(table),
                   $$CashLedgerEntriesTableReferences(db, table, e),
                 ),
               )
@@ -26179,7 +27680,7 @@ class $$CashTransfersTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$CashTransfersTable, CashTransfer>(table),
                   $$CashTransfersTableReferences(db, table, e),
                 ),
               )
@@ -26616,7 +28117,7 @@ class $$CashSessionsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$CashSessionsTable, CashSession>(table),
                   $$CashSessionsTableReferences(db, table, e),
                 ),
               )
@@ -27173,7 +28674,7 @@ class $$SupplierPaymentsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$SupplierPaymentsTable, SupplierPayment>(table),
                   $$SupplierPaymentsTableReferences(db, table, e),
                 ),
               )
@@ -27769,7 +29270,7 @@ class $$OperatingExpensesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$OperatingExpensesTable, OperatingExpense>(table),
                   $$OperatingExpensesTableReferences(db, table, e),
                 ),
               )
@@ -28224,7 +29725,7 @@ class $$InventoryCountsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$InventoryCountsTable, InventoryCount>(table),
                   $$InventoryCountsTableReferences(db, table, e),
                 ),
               )
@@ -28269,10 +29770,11 @@ class $$InventoryCountsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (inventoryCountLinesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           InventoryCount,
                           $InventoryCountsTable,
-                          InventoryCountLine
+                          InventoryCountLine,
+                          $InventoryCountLinesTable
                         >(
                           currentTable: table,
                           referencedTable: $$InventoryCountsTableReferences
@@ -28283,10 +29785,8 @@ class $$InventoryCountsTableTableManager
                                 table,
                                 p0,
                               ).inventoryCountLinesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.inventoryCountId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'inventory_count_id',
                           typedResults: items,
                         ),
                     ];
@@ -28798,7 +30298,9 @@ class $$InventoryCountLinesTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$InventoryCountLinesTable, InventoryCountLine>(
+                    table,
+                  ),
                   $$InventoryCountLinesTableReferences(db, table, e),
                 ),
               )
@@ -29322,7 +30824,7 @@ class $$AuditEventsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<$AuditEventsTable, AuditEvent>(table),
                   $$AuditEventsTableReferences(db, table, e),
                 ),
               )
@@ -29762,7 +31264,10 @@ class $$AlertAcknowledgementsTableTableManager
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
-                  e.readTable(table),
+                  e.readTable<
+                    $AlertAcknowledgementsTable,
+                    AlertAcknowledgement
+                  >(table),
                   $$AlertAcknowledgementsTableReferences(db, table, e),
                 ),
               )
@@ -29835,6 +31340,915 @@ typedef $$AlertAcknowledgementsTableProcessedTableManager =
       AlertAcknowledgement,
       PrefetchHooks Function({bool storeId, bool userId})
     >;
+typedef $$SyncOutboxTableCreateCompanionBuilder = SyncOutboxCompanion Function({
+  required String id,
+  required String operationId,
+  required String storeId,
+  required String entityType,
+  required String entityId,
+  required String payloadJson,
+  Value<String> status,
+  Value<int> attempts,
+  Value<String?> lastError,
+  Value<String?> serverResultId,
+  required DateTime createdAtUtc,
+  required DateTime updatedAtUtc,
+  Value<DateTime?> ackedAtUtc,
+  Value<int> rowid,
+});
+typedef $$SyncOutboxTableUpdateCompanionBuilder = SyncOutboxCompanion Function({
+  Value<String> id,
+  Value<String> operationId,
+  Value<String> storeId,
+  Value<String> entityType,
+  Value<String> entityId,
+  Value<String> payloadJson,
+  Value<String> status,
+  Value<int> attempts,
+  Value<String?> lastError,
+  Value<String?> serverResultId,
+  Value<DateTime> createdAtUtc,
+  Value<DateTime> updatedAtUtc,
+  Value<DateTime?> ackedAtUtc,
+  Value<int> rowid,
+});
+
+final class $$SyncOutboxTableReferences
+    extends BaseReferences<_$AppDatabase, $SyncOutboxTable, SyncOutboxData> {
+  $$SyncOutboxTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $StoresTable _storeIdTable(_$AppDatabase db) =>
+      db.stores.createAlias('sync_outbox__store_id__stores__id');
+
+  $$StoresTableProcessedTableManager get storeId {
+    final $_column = $_itemColumn<String>('store_id')!;
+
+    final manager = $$StoresTableTableManager(
+      $_db,
+      $_db.stores,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_storeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SyncOutboxTableFilterComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverResultId => $composableBuilder(
+    column: $table.serverResultId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get ackedAtUtc => $composableBuilder(
+    column: $table.ackedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$StoresTableFilterComposer get storeId {
+    final $$StoresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.storeId,
+      referencedTable: $db.stores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StoresTableFilterComposer(
+            $db: $db,
+            $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncOutboxTableOrderingComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get entityId => $composableBuilder(
+    column: $table.entityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverResultId => $composableBuilder(
+    column: $table.serverResultId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get ackedAtUtc => $composableBuilder(
+    column: $table.ackedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$StoresTableOrderingComposer get storeId {
+    final $$StoresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.storeId,
+      referencedTable: $db.stores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StoresTableOrderingComposer(
+            $db: $db,
+            $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncOutboxTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SyncOutboxTable> {
+  $$SyncOutboxTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get operationId => $composableBuilder(
+    column: $table.operationId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityType => $composableBuilder(
+    column: $table.entityType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get entityId =>
+      $composableBuilder(column: $table.entityId, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get serverResultId => $composableBuilder(
+    column: $table.serverResultId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get ackedAtUtc => $composableBuilder(
+    column: $table.ackedAtUtc,
+    builder: (column) => column,
+  );
+
+  $$StoresTableAnnotationComposer get storeId {
+    final $$StoresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.storeId,
+      referencedTable: $db.stores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StoresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SyncOutboxTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SyncOutboxTable,
+          SyncOutboxData,
+          $$SyncOutboxTableFilterComposer,
+          $$SyncOutboxTableOrderingComposer,
+          $$SyncOutboxTableAnnotationComposer,
+          $$SyncOutboxTableCreateCompanionBuilder,
+          $$SyncOutboxTableUpdateCompanionBuilder,
+          (SyncOutboxData, $$SyncOutboxTableReferences),
+          SyncOutboxData,
+          PrefetchHooks Function({bool storeId})
+        > {
+  $$SyncOutboxTableTableManager(_$AppDatabase db, $SyncOutboxTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SyncOutboxTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SyncOutboxTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SyncOutboxTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> operationId = const Value.absent(),
+                Value<String> storeId = const Value.absent(),
+                Value<String> entityType = const Value.absent(),
+                Value<String> entityId = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> serverResultId = const Value.absent(),
+                Value<DateTime> createdAtUtc = const Value.absent(),
+                Value<DateTime> updatedAtUtc = const Value.absent(),
+                Value<DateTime?> ackedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncOutboxCompanion(
+                id: id,
+                operationId: operationId,
+                storeId: storeId,
+                entityType: entityType,
+                entityId: entityId,
+                payloadJson: payloadJson,
+                status: status,
+                attempts: attempts,
+                lastError: lastError,
+                serverResultId: serverResultId,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                ackedAtUtc: ackedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String operationId,
+                required String storeId,
+                required String entityType,
+                required String entityId,
+                required String payloadJson,
+                Value<String> status = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> serverResultId = const Value.absent(),
+                required DateTime createdAtUtc,
+                required DateTime updatedAtUtc,
+                Value<DateTime?> ackedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SyncOutboxCompanion.insert(
+                id: id,
+                operationId: operationId,
+                storeId: storeId,
+                entityType: entityType,
+                entityId: entityId,
+                payloadJson: payloadJson,
+                status: status,
+                attempts: attempts,
+                lastError: lastError,
+                serverResultId: serverResultId,
+                createdAtUtc: createdAtUtc,
+                updatedAtUtc: updatedAtUtc,
+                ackedAtUtc: ackedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SyncOutboxTable, SyncOutboxData>(table),
+                  $$SyncOutboxTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({storeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (storeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.storeId,
+                        referencedTable: $$SyncOutboxTableReferences
+                            ._storeIdTable(db),
+                        referencedColumn: $$SyncOutboxTableReferences
+                            ._storeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SyncOutboxTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SyncOutboxTable,
+      SyncOutboxData,
+      $$SyncOutboxTableFilterComposer,
+      $$SyncOutboxTableOrderingComposer,
+      $$SyncOutboxTableAnnotationComposer,
+      $$SyncOutboxTableCreateCompanionBuilder,
+      $$SyncOutboxTableUpdateCompanionBuilder,
+      (SyncOutboxData, $$SyncOutboxTableReferences),
+      SyncOutboxData,
+      PrefetchHooks Function({bool storeId})
+    >;
+typedef $$OfflineQuotasTableCreateCompanionBuilder =
+    OfflineQuotasCompanion Function({
+      required String productId,
+      required String storeId,
+      Value<int> allocatedScaled,
+      Value<int> consumedScaled,
+      Value<int> serverVersion,
+      required DateTime updatedAtUtc,
+      Value<int> rowid,
+    });
+typedef $$OfflineQuotasTableUpdateCompanionBuilder =
+    OfflineQuotasCompanion Function({
+      Value<String> productId,
+      Value<String> storeId,
+      Value<int> allocatedScaled,
+      Value<int> consumedScaled,
+      Value<int> serverVersion,
+      Value<DateTime> updatedAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$OfflineQuotasTableReferences
+    extends BaseReferences<_$AppDatabase, $OfflineQuotasTable, OfflineQuota> {
+  $$OfflineQuotasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProductsTable _productIdTable(_$AppDatabase db) =>
+      db.products.createAlias('offline_quotas__product_id__products__id');
+
+  $$ProductsTableProcessedTableManager get productId {
+    final $_column = $_itemColumn<String>('product_id')!;
+
+    final manager = $$ProductsTableTableManager(
+      $_db,
+      $_db.products,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_productIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $StoresTable _storeIdTable(_$AppDatabase db) =>
+      db.stores.createAlias('offline_quotas__store_id__stores__id');
+
+  $$StoresTableProcessedTableManager get storeId {
+    final $_column = $_itemColumn<String>('store_id')!;
+
+    final manager = $$StoresTableTableManager(
+      $_db,
+      $_db.stores,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_storeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$OfflineQuotasTableFilterComposer
+    extends Composer<_$AppDatabase, $OfflineQuotasTable> {
+  $$OfflineQuotasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get allocatedScaled => $composableBuilder(
+    column: $table.allocatedScaled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get consumedScaled => $composableBuilder(
+    column: $table.consumedScaled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProductsTableFilterComposer get productId {
+    final $$ProductsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableFilterComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StoresTableFilterComposer get storeId {
+    final $$StoresTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.storeId,
+      referencedTable: $db.stores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StoresTableFilterComposer(
+            $db: $db,
+            $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OfflineQuotasTableOrderingComposer
+    extends Composer<_$AppDatabase, $OfflineQuotasTable> {
+  $$OfflineQuotasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get allocatedScaled => $composableBuilder(
+    column: $table.allocatedScaled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get consumedScaled => $composableBuilder(
+    column: $table.consumedScaled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProductsTableOrderingComposer get productId {
+    final $$ProductsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableOrderingComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StoresTableOrderingComposer get storeId {
+    final $$StoresTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.storeId,
+      referencedTable: $db.stores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StoresTableOrderingComposer(
+            $db: $db,
+            $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OfflineQuotasTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OfflineQuotasTable> {
+  $$OfflineQuotasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get allocatedScaled => $composableBuilder(
+    column: $table.allocatedScaled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get consumedScaled => $composableBuilder(
+    column: $table.consumedScaled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAtUtc => $composableBuilder(
+    column: $table.updatedAtUtc,
+    builder: (column) => column,
+  );
+
+  $$ProductsTableAnnotationComposer get productId {
+    final $$ProductsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.productId,
+      referencedTable: $db.products,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProductsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.products,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$StoresTableAnnotationComposer get storeId {
+    final $$StoresTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.storeId,
+      referencedTable: $db.stores,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$StoresTableAnnotationComposer(
+            $db: $db,
+            $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$OfflineQuotasTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OfflineQuotasTable,
+          OfflineQuota,
+          $$OfflineQuotasTableFilterComposer,
+          $$OfflineQuotasTableOrderingComposer,
+          $$OfflineQuotasTableAnnotationComposer,
+          $$OfflineQuotasTableCreateCompanionBuilder,
+          $$OfflineQuotasTableUpdateCompanionBuilder,
+          (OfflineQuota, $$OfflineQuotasTableReferences),
+          OfflineQuota,
+          PrefetchHooks Function({bool productId, bool storeId})
+        > {
+  $$OfflineQuotasTableTableManager(_$AppDatabase db, $OfflineQuotasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OfflineQuotasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OfflineQuotasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OfflineQuotasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> productId = const Value.absent(),
+                Value<String> storeId = const Value.absent(),
+                Value<int> allocatedScaled = const Value.absent(),
+                Value<int> consumedScaled = const Value.absent(),
+                Value<int> serverVersion = const Value.absent(),
+                Value<DateTime> updatedAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OfflineQuotasCompanion(
+                productId: productId,
+                storeId: storeId,
+                allocatedScaled: allocatedScaled,
+                consumedScaled: consumedScaled,
+                serverVersion: serverVersion,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String productId,
+                required String storeId,
+                Value<int> allocatedScaled = const Value.absent(),
+                Value<int> consumedScaled = const Value.absent(),
+                Value<int> serverVersion = const Value.absent(),
+                required DateTime updatedAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => OfflineQuotasCompanion.insert(
+                productId: productId,
+                storeId: storeId,
+                allocatedScaled: allocatedScaled,
+                consumedScaled: consumedScaled,
+                serverVersion: serverVersion,
+                updatedAtUtc: updatedAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OfflineQuotasTable, OfflineQuota>(table),
+                  $$OfflineQuotasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({productId = false, storeId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (productId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.productId,
+                        referencedTable: $$OfflineQuotasTableReferences
+                            ._productIdTable(db),
+                        referencedColumn: $$OfflineQuotasTableReferences
+                            ._productIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (storeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.storeId,
+                        referencedTable: $$OfflineQuotasTableReferences
+                            ._storeIdTable(db),
+                        referencedColumn: $$OfflineQuotasTableReferences
+                            ._storeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$OfflineQuotasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OfflineQuotasTable,
+      OfflineQuota,
+      $$OfflineQuotasTableFilterComposer,
+      $$OfflineQuotasTableOrderingComposer,
+      $$OfflineQuotasTableAnnotationComposer,
+      $$OfflineQuotasTableCreateCompanionBuilder,
+      $$OfflineQuotasTableUpdateCompanionBuilder,
+      (OfflineQuota, $$OfflineQuotasTableReferences),
+      OfflineQuota,
+      PrefetchHooks Function({bool productId, bool storeId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -29891,4 +32305,8 @@ class $AppDatabaseManager {
       $$AuditEventsTableTableManager(_db, _db.auditEvents);
   $$AlertAcknowledgementsTableTableManager get alertAcknowledgements =>
       $$AlertAcknowledgementsTableTableManager(_db, _db.alertAcknowledgements);
+  $$SyncOutboxTableTableManager get syncOutbox =>
+      $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
+  $$OfflineQuotasTableTableManager get offlineQuotas =>
+      $$OfflineQuotasTableTableManager(_db, _db.offlineQuotas);
 }

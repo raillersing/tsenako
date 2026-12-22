@@ -11,7 +11,7 @@ export enum BarcodeType {
 }
 
 export function normalizeBarcode(raw: string): string {
-  return raw.replace(/\s+/g, '').trim();
+  return raw.replace(/\s+/g, '').trim().toLowerCase();
 }
 
 export function isValidCheckDigit(code: string): boolean {

@@ -90,12 +90,22 @@ class AlertRepository {
         _db.stockMovements,
       )..where((m) => m.storeId.equals(storeId))).get();
 
+      final remainingByBatch = <String, int>{};
+      for (final movement in movements) {
+        final batchId = movement.batchId;
+        if (batchId == null) continue;
+        remainingByBatch[batchId] =
+            (remainingByBatch[batchId] ?? 0) + movement.quantitySignedScaled;
+      }
+
       final alerts = <Alert>[];
 
-      // Péremption : une alerte par lot non expiré mais proche de l'expiration.
+      // Péremption : une alerte par lot ayant encore du stock et proche de l'expiration.
       for (final batch in batches) {
         final expiry = batch.expiryDate;
         if (expiry == null) continue;
+        final remaining = remainingByBatch[batch.id] ?? 0;
+        if (remaining <= 0) continue;
         final days = expiry.difference(today).inDays;
         if (days < 0) continue; // déjà expiré : on ne l'affiche pas ici.
         if (days > maxThreshold) continue;
@@ -193,9 +203,9 @@ class AlertRepository {
       final now = TimeUtils.nowUtc();
       await _db
           .into(_db.alertAcknowledgements)
-          .insert(
+          .insertOnConflictUpdate(
             AlertAcknowledgementsCompanion.insert(
-              id: '${alertType}_$entityId',
+              id: '${storeId}_${userId}_${alertType}_$entityId',
               storeId: storeId,
               alertType: alertType,
               entityId: entityId,

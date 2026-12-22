@@ -4,9 +4,10 @@ const groups: { title: string; links: [string, string, string][] }[] = [
   {
     title: 'Stock',
     links: [
+      ['/registers', 'Caisses & quotas', 'Caisses autorisées, droits hors ligne, alertes'],
       ['/receiving', 'Réception', 'Fournisseur, lots, coûts, péremption'],
       ['/inventory', 'Inventaire', 'Brouillon, écarts, ajustements motivés'],
-      ['/import-inventory', 'Import Excel', '.xlsx produits et stock initial'],
+      ['/import-inventory', 'Import Excel', '.xlsx catalogue et stock initial guidés'],
     ],
   },
   {

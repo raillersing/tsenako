@@ -164,7 +164,33 @@ class BackupRepository {
 
     final isEncrypted = manifest['encrypted'] == true;
     final safetyCopy = File('${source.path}.safety_${_fileTimestamp()}.bak');
+    final tempTarget = File('${source.path}.restore_${_fileTimestamp()}.tmp');
     try {
+      // Prepare & verify restored bytes BEFORE closing the live database.
+      Uint8List bytesToWrite;
+      if (isEncrypted) {
+        final ivBase64 = manifest['iv'] as String;
+        final encBytes = await backupFile.readAsBytes();
+        bytesToWrite = await _decryptBytes(encBytes, ivBase64);
+        final restoredHash = sha256.convert(bytesToWrite).toString();
+        if (restoredHash != manifest['sha256']) {
+          return const Failure(BackupError.checksumMismatch);
+        }
+      } else {
+        bytesToWrite = await backupFile.readAsBytes();
+        final plainHash = sha256.convert(bytesToWrite).toString();
+        if (plainHash != manifest['sha256']) {
+          return const Failure(BackupError.checksumMismatch);
+        }
+      }
+
+      await tempTarget.writeAsBytes(bytesToWrite, flush: true);
+      final writtenHash = sha256.convert(await tempTarget.readAsBytes()).toString();
+      if (writtenHash != manifest['sha256']) {
+        if (tempTarget.existsSync()) await tempTarget.delete();
+        return const Failure(BackupError.checksumMismatch);
+      }
+
       if (source.existsSync()) {
         await source.copy(safetyCopy.path);
       }
@@ -172,27 +198,19 @@ class BackupRepository {
         await _db.close();
       } catch (_) {}
 
-      if (isEncrypted) {
-        final ivBase64 = manifest['iv'] as String;
-        final encBytes = await backupFile.readAsBytes();
-        final plainBytes = await _decryptBytes(encBytes, ivBase64);
-        await source.writeAsBytes(plainBytes);
-        final restoredHash = sha256.convert(plainBytes).toString();
-        if (restoredHash != manifest['sha256']) {
-          if (safetyCopy.existsSync()) await safetyCopy.copy(source.path);
-          return const Failure(BackupError.checksumMismatch);
-        }
-      } else {
-        await File(backupFile.path).copy(source.path);
-        final restoredBytes = await source.readAsBytes();
-        final backupBytes = await backupFile.readAsBytes();
-        if (sha256.convert(restoredBytes).toString() != sha256.convert(backupBytes).toString()) {
-          if (safetyCopy.existsSync()) await safetyCopy.copy(source.path);
-          return const Failure(BackupError.checksumMismatch);
-        }
+      await tempTarget.rename(source.path);
+      if (safetyCopy.existsSync()) {
+        try {
+          await safetyCopy.delete();
+        } catch (_) {}
       }
       return Success(source);
     } on Exception catch (_) {
+      if (tempTarget.existsSync()) {
+        try {
+          await tempTarget.delete();
+        } catch (_) {}
+      }
       if (safetyCopy.existsSync()) {
         try {
           await safetyCopy.copy(source.path);
@@ -210,18 +228,15 @@ class BackupRepository {
     required DateTime end,
   }) async {
     try {
-      final endInclusive = DateTime(end.year, end.month, end.day, 23, 59, 59);
+      final startDay = DateTime.utc(start.year, start.month, start.day);
+      final endExclusive = DateTime.utc(end.year, end.month, end.day).add(const Duration(days: 1));
       final allSales = await _db.select(_db.sales).get();
       final sales = allSales
           .where(
             (s) =>
                 s.storeId == storeId &&
-                s.saleDate.isAfter(
-                  start.subtract(const Duration(seconds: 1)),
-                ) &&
-                s.saleDate.isBefore(
-                  endInclusive.add(const Duration(seconds: 1)),
-                ),
+                !s.saleDate.toUtc().isBefore(startDay) &&
+                s.saleDate.toUtc().isBefore(endExclusive),
           )
           .toList();
 
@@ -318,10 +333,15 @@ class BackupRepository {
       '${date.year}-${_pad(date.month)}-${_pad(date.day)}';
 
   String _csvEscape(String value) {
-    if (value.contains(',') || value.contains('"') || value.contains('\n')) {
-      return '"${value.replaceAll('"', '""')}"';
+    final safe =
+        value.isNotEmpty && '=+-@\t\r'.contains(value[0]) ? "'$value" : value;
+    if (safe.contains(',') ||
+        safe.contains('"') ||
+        safe.contains('\n') ||
+        safe.contains('\r')) {
+      return '"${safe.replaceAll('"', '""')}"';
     }
-    return value;
+    return safe;
   }
 
   Future<({Uint8List bytes, String ivBase64})> _encryptBytesWithIv(Uint8List plain) async {
@@ -341,17 +361,12 @@ class BackupRepository {
   }
 
   Future<enc.Key> _getOrCreateKey() async {
-    try {
-      final stored = await _secureStorage.read(key: _keyStorageKey);
-      if (stored != null) {
-        return enc.Key.fromBase64(stored);
-      }
-      final newKey = enc.Key.fromSecureRandom(32);
-      await _secureStorage.write(key: _keyStorageKey, value: newKey.base64);
-      return newKey;
-    } catch (_) {
-      // Fallback mémoire pour tests / environnements sans Keystore
-      return enc.Key.fromUtf8('tsenako-fallback-key-32b!!1234567'.substring(0, 32));
+    final stored = await _secureStorage.read(key: _keyStorageKey);
+    if (stored != null && stored.isNotEmpty) {
+      return enc.Key.fromBase64(stored);
     }
+    final newKey = enc.Key.fromSecureRandom(32);
+    await _secureStorage.write(key: _keyStorageKey, value: newKey.base64);
+    return newKey;
   }
 }

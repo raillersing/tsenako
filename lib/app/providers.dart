@@ -23,6 +23,7 @@ import '../features/onboarding/presentation/onboarding_controller.dart';
 import '../features/pin_login/presentation/pin_login_controller.dart';
 import '../features/sales/domain/cart_model.dart';
 import '../features/sales/presentation/cart_controller.dart';
+import '../features/sync/data/register_sync_service.dart';
 import 'margin_target_controller.dart';
 import 'theme_controller.dart';
 
@@ -51,6 +52,11 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) {
 /// Repository des ventes et paiements.
 final saleRepositoryProvider = Provider<SaleRepository>((ref) {
   return SaleRepository(ref.watch(databaseProvider));
+});
+
+/// Service de synchronisation durable caisse <-> serveur local.
+final registerSyncServiceProvider = Provider<RegisterSyncService>((ref) {
+  return RegisterSyncService(ref.watch(databaseProvider));
 });
 
 /// Repository des réceptions de stock.

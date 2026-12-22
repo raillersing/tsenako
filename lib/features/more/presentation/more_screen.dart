@@ -14,6 +14,7 @@ import '../../inventory/presentation/inventory_screen.dart';
 import '../../import/presentation/import_preview_screen.dart';
 import '../../receiving/presentation/receiving_screen.dart';
 import '../../reports/presentation/profit_report_screen.dart';
+import '../../sync/presentation/register_enrollment_screen.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key});
@@ -126,6 +127,19 @@ class MoreScreen extends ConsumerWidget {
             onTap: () => _push(context, '/backup', const BackupScreen()),
           ),
           const _SectionHeader('Caisse'),
+          ListTile(
+            leading: const Icon(Icons.sync_lock_outlined),
+            title: const Text('Liaison serveur & synchro'),
+            subtitle: const Text(
+              'Enrôler la caisse Android, quotas hors ligne et file d\'envoi',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _push(
+              context,
+              '/register-sync',
+              const RegisterEnrollmentScreen(),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.receipt_long_outlined),
             title: const Text('Journal de caisse'),

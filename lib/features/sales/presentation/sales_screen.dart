@@ -8,10 +8,12 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../app/providers.dart';
 import '../../../core/app_strings.dart';
 import '../../../core/money.dart';
+import '../../../core/result.dart';
 import '../../../database/app_database.dart';
 import '../../catalog/presentation/barcode_scanner_screen.dart';
 import '../../catalog/presentation/products_list_controller.dart';
 import '../../catalog/presentation/products_list_screen.dart';
+import '../../sync/data/register_sync_service.dart';
 import '../data/sale_repository.dart';
 import '../domain/cart_model.dart';
 import 'payment_dialog.dart';
@@ -276,26 +278,82 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
       return;
     }
 
-    final createResult = await ref
-        .read(saleRepositoryProvider)
-        .createSaleFromCart(
-          storeId: store.id,
-          lines: cartState.lines,
-          payment: result,
-        );
+    bool syncConfigured = false;
+    bool canSellOnline = true;
+    bool canSellOffline = false;
+    bool revokedOrPending = false;
+    try {
+      final syncStatus = await ref.read(registerSyncServiceProvider).getStatus();
+      syncConfigured = syncStatus.configured;
+      canSellOnline = syncStatus.canSellOnline;
+      canSellOffline = syncStatus.canSellOffline;
+      revokedOrPending = syncStatus.revoked || syncStatus.pendingRevocation;
+    } catch (_) {
+      syncConfigured = false;
+    }
+    if (!context.mounted) return;
+
+    final saleRepository = ref.read(saleRepositoryProvider);
+    final AppResult<String, SaleError> createResult;
+    if (syncConfigured) {
+      if (revokedOrPending || (!canSellOnline && !canSellOffline)) {
+        _showMessage(context, AppStrings.cartOfflineNotAuthorized);
+        return;
+      }
+      final enforceOffline = !canSellOnline && canSellOffline;
+      final durableResult = await saleRepository.createDurableSale(
+        storeId: store.id,
+        lines: cartState.lines,
+        payment: result,
+        soldOffline: enforceOffline,
+        enforceOfflineQuota: enforceOffline,
+      );
+      createResult = durableResult.when(
+        success: (o) => Success(o.saleId),
+        failure: (e) => Failure(e),
+      );
+    } else {
+      createResult = await saleRepository.createSaleFromCart(
+        storeId: store.id,
+        lines: cartState.lines,
+        payment: result,
+      );
+    }
 
     if (!context.mounted) return;
 
     createResult.when(
       success: (_) {
-        _showMessage(context, AppStrings.paymentSuccess);
+        final message = syncConfigured
+            ? AppStrings.paymentSuccessLocalPending
+            : AppStrings.paymentSuccess;
+        _showMessage(context, message);
         ref.read(cartControllerProvider.notifier).clear();
+        if (syncConfigured) {
+          // Synchronisation automatique en arrière-plan sans erreur non gérée.
+          ref
+              .read(registerSyncServiceProvider)
+              .syncNow()
+              .catchError((_) => const SyncCycleReport(online: false));
+        }
       },
       failure: (error) {
         final message = switch (error) {
           SaleError.emptyCart => 'Le panier est vide.',
           SaleError.noCashAccount => 'Aucun compte de caisse.',
-          SaleError.insufficientStock => 'Stock insuffisant pour finaliser.',
+          SaleError.insufficientStock =>
+            'Article indisponible : stock insuffisant pour finaliser.',
+          SaleError.offlineQuotaExhausted =>
+            AppStrings.cartOfflineQuotaExhausted,
+          SaleError.offlineNotAuthorized => AppStrings.cartOfflineNotAuthorized,
+          SaleError.offlineAuthorizationExpired =>
+            AppStrings.cartOfflineAuthExpired,
+          SaleError.forbiddenRole =>
+            'Droits insuffisants pour exécuter cette opération.',
+          SaleError.saleNotFound => 'Vente introuvable.',
+          SaleError.exceedsSoldQuantity =>
+            'Quantité supérieure à la vente d\'origine.',
+          SaleError.reasonRequired => 'Un motif est requis.',
           SaleError.duplicateOperation => 'Vente déjà enregistrée.',
           SaleError.databaseError =>
             'Erreur lors de l\'enregistrement de la vente.',

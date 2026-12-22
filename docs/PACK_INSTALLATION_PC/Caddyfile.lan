@@ -1,0 +1,27 @@
+{
+  auto_https disable_redirects
+  # Les navigateurs n'envoient pas de SNI pour une adresse IP : on sélectionne le certificat explicitement.
+  default_sni {$PHONE_SCAN_HOST}
+  skip_install_trust
+  admin off
+}
+
+https://{$PHONE_SCAN_HOST}:{$TSENAKO_LAN_HTTPS_PORT:8447} {
+  tls internal
+  header {
+    Referrer-Policy "no-referrer"
+    X-Content-Type-Options "nosniff"
+    Cache-Control "no-store"
+  }
+
+  # Seuls le scanner téléphone, les ressources statiques et la synchronisation des caisses Android
+  # sont exposés sur le réseau privé du magasin. L'interface PC reste sur 127.0.0.1:3027.
+  @lan_allowed path /phone-scan /phone-scan/ /api/phone-scan /api/registers/sync/push /api/registers/sync/pull /_next/static/*
+  handle @lan_allowed {
+    reverse_proxy web:3027
+  }
+
+  handle {
+    respond "Not found" 404
+  }
+}

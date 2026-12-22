@@ -41,6 +41,11 @@ class PinLoginController extends StateNotifier<PinLoginState> {
   final SettingsRepository _repository;
 
   static const int _maxLength = 12;
+  static const int _maxAttempts = 5;
+  static const Duration _lockDuration = Duration(seconds: 30);
+
+  int _failedAttempts = 0;
+  DateTime? _lockedUntil;
 
   void appendDigit(String digit) {
     assert(digit.length == 1 && '0123456789'.contains(digit));
@@ -69,18 +74,42 @@ class PinLoginController extends StateNotifier<PinLoginState> {
   Future<void> submit() async {
     if (state.verifying || state.success || !state.canSubmit) return;
 
+    final now = DateTime.now();
+    if (_lockedUntil != null && now.isBefore(_lockedUntil!)) {
+      final remaining = _lockedUntil!.difference(now).inSeconds + 1;
+      state = PinLoginState(
+        verifying: false,
+        error: 'Trop de tentatives. Réessaie dans ${remaining}s.',
+        enteredPin: '',
+      );
+      return;
+    }
+
     state = state.copyWith(verifying: true, error: null);
 
     final valid = await _repository.verifyPin(state.enteredPin);
 
     if (valid) {
+      _failedAttempts = 0;
+      _lockedUntil = null;
       state = const PinLoginState(success: true, enteredPin: '');
     } else {
-      state = PinLoginState(
-        verifying: false,
-        error: AppStrings.pinIncorrect,
-        enteredPin: '',
-      );
+      _failedAttempts++;
+      if (_failedAttempts >= _maxAttempts) {
+        _lockedUntil = DateTime.now().add(_lockDuration);
+        _failedAttempts = 0;
+        state = const PinLoginState(
+          verifying: false,
+          error: 'Trop de tentatives. Verrouillé 30s.',
+          enteredPin: '',
+        );
+      } else {
+        state = const PinLoginState(
+          verifying: false,
+          error: AppStrings.pinIncorrect,
+          enteredPin: '',
+        );
+      }
     }
   }
 }

@@ -20,7 +20,7 @@ export interface BatchAvailability {
   lotNumber?: string | null;
   expiryDate?: string | null;
   availableScaled: number;
-  unitCostMinor: number;
+  unitCostMinor: number | null;
 }
 
 export interface Allocation {
@@ -60,7 +60,7 @@ export function getAvailableBatches(
       lotNumber: b.lotNumber,
       expiryDate: b.expiryDate,
       availableScaled: rem,
-      unitCostMinor: b.unitCostMinor ?? 0,
+      unitCostMinor: b.unitCostMinor ?? null,
     });
   }
   // FEFO : expiration la plus proche d'abord, sans date en dernier, puis receivedDate.
@@ -102,11 +102,12 @@ export function allocateFefo(
 
 export function weightedUnitCost(allocs: Allocation[]): number | null {
   if (!allocs.length) return null;
+  if (allocs.some((a) => a.unitCostMinor == null)) return null;
   let qty = 0;
   let cost = 0;
   for (const a of allocs) {
     qty += a.quantityAllocatedScaled;
-    cost += (a.unitCostMinor ?? 0) * a.quantityAllocatedScaled;
+    cost += a.unitCostMinor! * a.quantityAllocatedScaled;
   }
   if (qty <= 0) return null;
   return Math.round(cost / qty);

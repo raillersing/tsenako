@@ -1,0 +1,34 @@
+Tsenako — décisions pour la mise en production
+
+Continuité
+Oui, les ventes doivent continuer
+
+Source de vérité
+À décider selon le besoin hors ligne
+
+Données existantes
+À décider
+
+Fonctions indispensables
+Toutes les fonctionnalités sont indispensable. Aussi, ils se peut que le magasin ont des classeurs excels pour la gestion de leur magasin qu'il faudrait importer dans l'app.
+
+Rôles et droits
+Le gérant et les personnes avec les privilèges nécessaires.
+
+Matériel et réseau
+Android, PC local, iphone, wifi.
+
+Recette physique
+Tous les jours, le gérant avec les utilisateurs priviléfiés.
+
+Perte de données acceptable
+15 minutes
+
+Délai maximal de reprise
+Le plutôt possible
+
+Responsabilité exploitation
+Restauration et le retour en arrière.
+
+Notes
+Les ventes doivent être stockés en local et sur le réseau local en même temps pour assurer la sauvegarde des données et aussi le bon fonctionnement des procédures même hors ligne. Les bases de données doivent se synchornisé mutuellement.

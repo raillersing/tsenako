@@ -1,0 +1,11 @@
+Tsenako — préparation par l’installateur
+
+Les deux CSV de ce dossier proviennent du classeur du magasin. Ils sont réservés au client et aux personnes habilitées. Ce sont des feuilles de rapprochement, à ne pas charger dans Tsenako. Les numéros renvoient aux lignes Excel. Le solde du 27 novembre est une estimation calculée par solde du 26 + entrées - sorties, à confirmer par comptage. Les 442 lignes catalogue et 480 lignes stock peuvent contenir plusieurs lignes pour un même article. Utiliser les modèles du kit pour les fichiers approuvés.
+
+Avant de confier le déploiement à un gérant non technicien :
+1. Identifier l’OS du PC cible et préparer un paquet versionné avec installation, démarrage et diagnostic simples. Tester sur un poste vierge et après redémarrage complet. Fournir les adresses réellement vérifiées, sans réutiliser celles du pilote.
+2. Fournir le scanner HTTPS sur le réseau privé et vérifier l’accès depuis les téléphones réels. Garder la base et l’administration hors de l’accès téléphone. Remettre uniquement le certificat public requis, son empreinte et le mode de retrait.
+3. Fournir un APK installable, une procédure d’enrôlement utilisable par le gérant et un accès HTTPS dédié à la synchronisation. La présence du service configureRegister dans le code et d’un APK debug ne prouve pas ce parcours. Tester la récupération des quotas, la vente après coupure, la réouverture et la remontée unique.
+4. Faire un import sur une base de test, contrôler un produit au poids et un produit en plusieurs lots. Valider séparément les coûts fractionnaires et les conversions. Préparer les fichiers finaux uniquement après rapprochement et validation du magasin.
+5. Configurer et exercer les sauvegardes et la restauration sur la machine cible. Tester la reprise de ventes en attente et faire valider la règle des 15 minutes et le délai maximal de reprise. Remettre les comptes et autres secrets séparément.
+6. Remettre le ZIP du guide seulement après avoir renseigné avec le client les coordonnées de support et le point d’entrée sur sa machine. Conserver une preuve des essais et l’accord du gérant avant l’import réel.

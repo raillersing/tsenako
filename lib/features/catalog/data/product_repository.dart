@@ -99,18 +99,23 @@ class ProductRepository {
         .getSingleOrNull();
   }
 
-  /// Recherche un produit par code-barre normalisé.
+  /// Recherche un produit par code-barre normalisé dans le magasin demandé.
   Future<Product?> findByBarcode(String storeId, String rawCode) async {
     final normalized = _normalizeBarcode(rawCode);
-    final barcodeRow =
-        await (_db.select(_db.productBarcodes)..where(
-              (b) =>
-                  b.normalizedCode.equals(normalized) & b.active.equals(true),
-            ))
-            .getSingleOrNull();
-    if (barcodeRow == null) return null;
-
-    return getById(barcodeRow.productId);
+    final query = _db.select(_db.productBarcodes).join([
+      innerJoin(
+        _db.products,
+        _db.products.id.equalsExp(_db.productBarcodes.productId),
+      ),
+    ])
+      ..where(
+        _db.productBarcodes.normalizedCode.equals(normalized) &
+            _db.productBarcodes.active.equals(true) &
+            _db.products.storeId.equals(storeId),
+      )
+      ..limit(1);
+    final row = await query.getSingleOrNull();
+    return row?.readTable(_db.products);
   }
 
   /// Liste les catégories actives d'un magasin.
@@ -200,7 +205,9 @@ class ProductRepository {
     required String storeId,
     required ProductInput input,
   }) async {
-    final existing = await getById(id);
+    final existing = await (_db.select(
+      _db.products,
+    )..where((p) => p.id.equals(id) & p.storeId.equals(storeId))).getSingleOrNull();
     if (existing == null) {
       return const Failure(ProductError.productNotFound);
     }
@@ -210,7 +217,9 @@ class ProductRepository {
 
     try {
       await _db.transaction(() async {
-        await (_db.update(_db.products)..where((p) => p.id.equals(id))).write(
+        await (_db.update(
+          _db.products,
+        )..where((p) => p.id.equals(id) & p.storeId.equals(storeId))).write(
           ProductsCompanion(
             categoryId: input.categoryId == null
                 ? const Value.absent()
@@ -393,6 +402,6 @@ class ProductRepository {
   }
 
   String _normalizeBarcode(String code) {
-    return code.trim().toLowerCase().replaceAll(' ', '');
+    return code.replaceAll(RegExp(r'\s+'), '').trim().toLowerCase();
   }
 }

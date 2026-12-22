@@ -400,6 +400,39 @@ class AlertAcknowledgements extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// File durable de synchronisation (outbox transactionnel par operation_id).
+class SyncOutbox extends Table {
+  TextColumn get id => text()();
+  TextColumn get operationId => text()();
+  TextColumn get storeId => text().references(Stores, #id)();
+  TextColumn get entityType => text().withLength(min: 1, max: 40)();
+  TextColumn get entityId => text()();
+  TextColumn get payloadJson => text()();
+  TextColumn get status => text().withDefault(const Constant('pending'))();
+  IntColumn get attempts => integer().withDefault(const Constant(0))();
+  TextColumn get lastError => text().nullable()();
+  TextColumn get serverResultId => text().nullable()();
+  DateTimeColumn get createdAtUtc => dateTime()();
+  DateTimeColumn get updatedAtUtc => dateTime()();
+  DateTimeColumn get ackedAtUtc => dateTime().nullable()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Quotas hors ligne réservés à cette caisse par produit.
+class OfflineQuotas extends Table {
+  TextColumn get productId => text().references(Products, #id)();
+  TextColumn get storeId => text().references(Stores, #id)();
+  IntColumn get allocatedScaled => integer().withDefault(const Constant(0))();
+  IntColumn get consumedScaled => integer().withDefault(const Constant(0))();
+  IntColumn get serverVersion => integer().withDefault(const Constant(1))();
+  DateTimeColumn get updatedAtUtc => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {productId};
+}
+
 @DriftDatabase(
   tables: [
     Stores,
@@ -428,6 +461,8 @@ class AlertAcknowledgements extends Table {
     InventoryCountLines,
     AuditEvents,
     AlertAcknowledgements,
+    SyncOutbox,
+    OfflineQuotas,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -438,7 +473,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.inMemory() : super(NativeDatabase.memory());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -454,10 +489,20 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS idx_cash_ledger_operation ON cash_ledger_entries(operation_id, source_id)',
       );
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_outbox_operation_id ON sync_outbox(operation_id)',
+      );
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.addColumn(products, products.imageUrl);
+      }
+      if (from < 3) {
+        await m.createTable(syncOutbox);
+        await m.createTable(offlineQuotas);
+        await customStatement(
+          'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_outbox_operation_id ON sync_outbox(operation_id)',
+        );
       }
     },
     beforeOpen: (details) async {
@@ -467,6 +512,9 @@ class AppDatabase extends _$AppDatabase {
       );
       await customStatement(
         'CREATE UNIQUE INDEX IF NOT EXISTS idx_stock_receipts_operation_id ON stock_receipts(operation_id)',
+      );
+      await customStatement(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_outbox_operation_id ON sync_outbox(operation_id)',
       );
     },
   );

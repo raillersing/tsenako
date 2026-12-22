@@ -13,8 +13,8 @@ void main() {
       await db.close();
     });
 
-    test('schemaVersion est 2', () {
-      expect(db.schemaVersion, 2);
+    test('schemaVersion est 3', () {
+      expect(db.schemaVersion, 3);
     });
 
     test('onCreate crée toutes les tables', () async {
@@ -52,6 +52,8 @@ void main() {
         'inventory_count_lines',
         'audit_events',
         'alert_acknowledgements',
+        'sync_outbox',
+        'offline_quotas',
       ]) {
         expect(names, contains(expected));
       }

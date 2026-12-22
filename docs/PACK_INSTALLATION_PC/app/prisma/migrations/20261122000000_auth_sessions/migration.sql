@@ -1,0 +1,9 @@
+CREATE TABLE "AuthSession" (
+ "id" TEXT NOT NULL PRIMARY KEY,
+ "userId" TEXT NOT NULL REFERENCES "LocalUser"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+ "storeId" TEXT NOT NULL REFERENCES "Store"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+ "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ "expiresAt" TIMESTAMP(3) NOT NULL,
+ "revokedAt" TIMESTAMP(3)
+);
+CREATE INDEX "AuthSession_userId_storeId_idx" ON "AuthSession"("userId", "storeId");

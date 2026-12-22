@@ -134,6 +134,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          databaseProvider.overrideWithValue(db),
           settingsRepositoryProvider.overrideWith((ref) => settingsFake),
           saleRepositoryProvider.overrideWith((ref) => saleFake),
           stockRepositoryProvider.overrideWith((ref) => stockFake),

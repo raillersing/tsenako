@@ -3,36 +3,33 @@ import { useEffect, useState } from 'react';
 import { BottomNav } from '@/components/BottomNav';
 
 export default function StockPage() {
-  const [cats, setCats] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [q, setQ] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
-        const [rp, rc] = await Promise.all([fetch('/api/products?limit=200'), fetch('/api/alerts')]);
-        if (rp.ok) setProducts(await rp.json());
-        if (rc.ok) setCats((await rc.json()).filter((x: any) => x.type === 'stock'));
-      } catch {}
-      if (!(await dbCount())) {
-        const local = await localProducts();
-        if (local.length) setProducts(local);
+        const rp = await fetch('/api/products?limit=500', { cache: 'no-store' });
+        if (rp.ok) {
+          setProducts(await rp.json());
+        } else if (rp.status === 401 || rp.status === 403) {
+          setError('Connecte-toi pour consulter le catalogue.');
+        } else {
+          setError('Catalogue indisponible pour le moment.');
+        }
+      } catch {
+        setError('Connexion indisponible. Réessaie une fois connecté.');
       }
     })();
   }, []);
 
-  async function dbCount() {
-    try {
-      const { db } = await import('@/lib/db');
-      return await db.products.count();
-    } catch { return 0; }
-  }
-  async function localProducts() {
-    const { db } = await import('@/lib/db');
-    return await db.products.toArray();
-  }
-
-  const filtered = products.filter((p) => p.name?.toLowerCase().includes(q.toLowerCase()) || p.internalCode?.includes(q));
+  const needle = q.trim().toLowerCase();
+  const filtered = products.filter(
+    (p) =>
+      p.name?.toLowerCase().includes(needle) ||
+      p.internalCode?.toLowerCase().includes(needle)
+  );
 
   return (
     <main className="relative mx-auto min-h-dvh max-w-5xl px-6 safe-main pt-10">
@@ -49,10 +46,11 @@ export default function StockPage() {
         <a href="/receiving" className="btn-ghost !px-4 !py-2 text-xs">Réception</a>
         <a href="/inventory" className="btn-ghost !px-4 !py-2 text-xs">Inventaire</a>
         <a href="/import-inventory" className="btn-ghost !px-4 !py-2 text-xs">Import Excel</a>
-        <a href="/stock/scan" className="btn-ghost !px-4 !py-2 text-xs">Scanner</a>
+        <a href="/stock/scan" className="btn-ghost !px-4 !py-2 text-xs">Scanner un produit</a>
       </div>
 
       <section className="mt-8 animate-fade-up [animation-delay:180ms]">
+        {error && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-900">{error}</p>}
         <p className="mono-label">{filtered.length} produit{filtered.length > 1 ? 's' : ''}</p>
         <div className="mt-3 overflow-hidden rounded-2xl border border-black/[0.05] bg-white shadow-soft">
           {filtered.map((p) => (

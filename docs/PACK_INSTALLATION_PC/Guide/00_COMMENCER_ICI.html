@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tsenako · Installer et démarrer en magasin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef5ef;color:#193329;font:1rem/1.6 system-ui}main{max-width:52rem;margin:auto;padding:1rem}header,section{border-radius:1rem;padding:clamp(1rem,4vw,2rem);margin-bottom:1rem;background:white}header{background:#174436;color:white}h1,h2{line-height:1.2}h2{margin-top:0}a{color:#0c5d45}.button{display:inline-block;padding:.45rem .85rem;border-radius:.55rem;background:#e0f1e5;font-weight:650;text-decoration:none}li{margin:.45rem 0}label{display:block;padding:.35rem 0}input,textarea{font:inherit}textarea{width:100%}code{overflow-wrap:anywhere;background:#edf3ee;padding:.12em .25em;border-radius:.25em}.stop{background:#fff2d9;padding:.8rem;border-left:4px solid #a35e00}.ok{background:#eef7ef;padding:.8rem;border-left:4px solid #2b7a4b}a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #a35e00;outline-offset:3px}@media print{header{color:black;background:white}}
+</style>
+<main>
+<header><p>TSENAKO · GUIDE DU GÉRANT</p><h1>Préparer le magasin et ouvrir la caisse</h1><p>Avance dans l’ordre et coche chaque étape après contrôle. Commence toujours dans un magasin nommé <strong>ESSAI</strong>.</p></header>
+
+<section><h2>1. Vérifier l’installation PC</h2>
+<p>Décompresse le pack dans un dossier permanent du PC (par exemple <code>C:\Tsenako</code>), démarre <strong>Docker Desktop</strong> (mode conteneurs Linux), puis double-clique sur <code>Installer.cmd</code> (connexion Internet requise au premier lancement).</p>
+<p><a class="button" href="http://127.0.0.1:3027/login">Ouvrir la caisse PC</a></p>
+<p class="stop"><strong>Contenu de ce pack.</strong> Installateur Windows (<code>Installer.cmd</code>), sauvegarde avec restauration vérifiée (<code>Sauvegarder.cmd</code> / <code>Restaurer.cmd</code>), réinitialisation après essai (<code>Reinitialiser_Essai.cmd</code>), activation HTTPS privée Wi-Fi (<code>Activer_LAN_Telephone.cmd</code>), diagnostic (<code>Statut.cmd</code>), arrêt propre (<code>Arreter.cmd</code>), guides et APK Android.</p>
+<p>À la première ouverture de la page de connexion, clique sur <strong>Créer un magasin</strong> et crée un magasin nommé <strong>ESSAI</strong> avec un PIN de 4 à 12 chiffres. Par sécurité (mode mono-magasin), la création d’un second magasin est bloquée ensuite jusqu’à réinitialisation.</p>
+<label><input type="checkbox"> <code>Installer.cmd</code> s’est terminé sans erreur et le magasin <strong>ESSAI</strong> est ouvert.</label>
+</section>
+
+<section><h2>2. Préparer le catalogue et compter le stock</h2>
+<ol>
+<li>Garde le fichier Excel d’origine comme archive et travaille toujours sur une copie.</li>
+<li>Dans le catalogue, garde une ligne par article et format réellement vendus. Donne-lui un <strong>code interne</strong> stable, un prix de vente entier et une unité. Mets les codes-barres au format <strong>texte</strong> pour conserver les zéros initiaux.</li>
+<li>Dans le stock, vérifie les lignes répétées, les formats manquants et les soldes négatifs. Compte le stock physique réel au jour du démarrage. Laisse les articles à zéro dans le catalogue et retire leur ligne du fichier de stock.</li>
+<li>Utilise les modèles CSV ci-dessous (séparateur point-virgule <code>;</code>, titres sur la première ligne). Les décimales acceptent aussi bien le point (<code>1.250</code>) que la virgule (<code>1,250</code>). Garde les péremptions au format <code>AAAA-MM-JJ</code>.</li>
+</ol>
+<p class="stop"><strong>Un article avec plusieurs lots.</strong> Le fichier de stock initial accepte une seule ligne par code. Pour préserver des lots distincts (coûts ou péremptions différents), utilise des réceptions séparées depuis le module <strong>Réception</strong> et vérifie le résultat.</p>
+<p><a href="03_MODELE_CATALOGUE.csv" download>Télécharger le modèle de catalogue</a> · <a href="04_MODELE_STOCK.csv" download>Télécharger le modèle de stock</a></p>
+<label><input type="checkbox"> Le gérant a contrôlé les codes, prix, unités et quantités comptées.</label>
+</section>
+
+<section><h2>3. Répéter l’import dans le magasin ESSAI</h2>
+<ol>
+<li>Connecte-toi en propriétaire, ouvre <strong>Plus → Import Excel</strong> (ou <strong>Stock → Import Excel</strong>). Choisis <strong>1. Catalogue produits</strong> et charge ton fichier (si c’est un fichier Excel, place le tableau sur le premier onglet).</li>
+<li>Choisis <strong>Code interne</strong> comme clé de rapprochement. Associe les colonnes aux champs correspondants et clique sur <strong>Prévisualiser l’import</strong>.</li>
+<li>Vérifie les créations et mises à jour. Si des lignes sont rejetées ou ambiguës, télécharge le rapport CSV, corrige le fichier et relance la prévisualisation. Confirme uniquement quand l’aperçu est propre.</li>
+<li>Une fois le catalogue importé, passe en <strong>2. Stock initial (séparé)</strong> et répète avec le second fichier. Avec les fichiers d’exemple, tu retrouves <strong>3 unités</strong> de <code>TEST-01</code> et <strong>1,250 kg</strong> de <code>TEST-02</code>.</li>
+<li>Relance la prévisualisation du même fichier de stock initial : il ne doit proposer <strong>aucune nouvelle création</strong> (les lignes déjà importées apparaissent en doublon).</li>
+</ol>
+<p class="stop"><strong>Limite par fichier.</strong> Au-delà de 2 000 lignes dans un fichier, un avertissement s’affiche : découpe le fichier en plusieurs lots.</p>
+<label><input type="checkbox"> Les quantités importées correspondent à mes fichiers et le réimport ne crée aucun doublon.</label>
+</section>
+
+<section><h2>4. Installer l’application Android (si caisse mobile)</h2>
+<ol>
+<li>Sur le PC, ouvre le dossier <code>Android\</code> du pack qui contient <code>Tsenako-Android.apk</code> et <code>Tsenako-Android.apk.sha256</code>.</li>
+<li>Transfère <code>Tsenako-Android.apk</code> sur la tablette ou le téléphone Android (câble USB recommandé).</li>
+<li>Sur Android, ouvre le fichier APK et autorise ponctuellement l’installation depuis cette source, puis désactive cette autorisation après installation.</li>
+<li>Lance <code>Activer_LAN_Telephone.cmd</code> sur le PC pour activer le HTTPS privé Wi-Fi et récupérer l’adresse <code>https://&lt;IP-PC&gt;:8447</code> ainsi que le certificat public <code>certificat-public\tsenako-lan-root.crt</code>.</li>
+<li>Installe ce certificat public sur l’appareil Android, puis ouvre Tsenako → <strong>Plus → Liaison serveur &amp; synchro</strong> pour saisir l’adresse HTTPS et le jeton unique créé dans <strong>Caisses &amp; quotas</strong> sur le PC.</li>
+</ol>
+<label><input type="checkbox"> L’application Android est installée et reliée au magasin <strong>ESSAI</strong>.</label>
+</section>
+
+<section><h2>5. Essayer la caisse, les téléphones et la sauvegarde</h2>
+<p>Sur le PC, effectue une réception, une vente, une correction de quantité dans le panier, un retour gérant et une clôture de session de caisse. Teste ensuite le scanner téléphone et la caisse Android hors ligne avec le guide ci-dessous.</p>
+<p>Fais aussi une première sauvegarde vérifiée avec <code>Sauvegarder.cmd</code> et vérifie que la date apparaît dans <strong>Caisses &amp; quotas</strong>.</p>
+<p><a class="button" href="02_TEST_TELEPHONE.html">Ouvrir le guide téléphone</a> · <a href="05_FICHE_RECETTE.csv" download>Télécharger la fiche de recette</a></p>
+<label><input type="checkbox"> Tous les essais de la fiche de recette sont validés et <code>Sauvegarder.cmd</code> réussit.</label>
+</section>
+
+<section><h2>6. Passer du magasin ESSAI aux données réelles</h2>
+<p>Fixe une heure de bascule et termine les saisies dans l’ancienne gestion. Recompte le stock physique si des ventes ont eu lieu entre-temps.</p>
+<ol>
+<li>Double-clique sur <code>Reinitialiser_Essai.cmd</code> sur le PC. Ce script crée une sauvegarde de secours dans <code>Sauvegardes\</code>, demande de taper <code>REINITIALISER ESSAI</code>, efface les données fictives et ouvre la création du vrai magasin (<code>/onboarding</code>).</li>
+<li>Crée le <strong>vrai magasin</strong> avec son nom officiel et son PIN propriétaire.</li>
+<li>Importe le <strong>catalogue validé</strong>, puis le <strong>stock initial validé</strong> depuis <strong>Plus → Import Excel</strong>. Contrôle les quantités et le fonds de caisse avant la première vente.</li>
+<li>Si tu utilises des caisses Android, recrée-les dans <strong>Caisses &amp; quotas</strong>, saisis le nouveau jeton sur chaque appareil et attribue leurs quotas hors ligne.</li>
+<li>Exécute immédiatement <code>Sauvegarder.cmd</code> et copie le dossier <code>Sauvegardes\</code> sur une clé USB externe.</li>
+</ol>
+<p class="stop"><strong>En cas d’écart à l’ouverture.</strong> Mets la bascule en pause, conserve les fichiers Excel, les journaux et les références de ventes. Ne réinitialise jamais une caisse Android ayant des ventes en attente avant rapprochement.</p>
+<label><input type="checkbox"> Le vrai magasin est créé, les stocks concordent et la première sauvegarde réelle est copiée sur support externe.</label>
+</section>
+
+<section><h2>7. Routine quotidienne</h2>
+<div class="ok">
+<ul>
+<li><strong>En cas de doute / le matin :</strong> lance <code>Statut.cmd</code> (vérifie la caisse PC, le HTTPS LAN, la date de validité du certificat et la dernière sauvegarde).</li>
+<li><strong>Chaque soir :</strong> lance <code>Sauvegarder.cmd</code> puis copie le nouveau fichier <code>.dump</code> (+ <code>.sha256</code>) sur une clé USB ou un disque externe rangé hors du PC.</li>
+<li><strong>Avant d’éteindre le PC :</strong> lance <code>Arreter.cmd</code> pour arrêter proprement PostgreSQL, la caisse web et le proxy LAN.</li>
+<li><strong>Si l’adresse Wi-Fi du PC change :</strong> relance <code>Activer_LAN_Telephone.cmd</code> et mets à jour l’adresse dans l’application Android. Pour éviter ce problème, fixe un bail DHCP statique sur le routeur Wi-Fi.</li>
+</ul>
+</div>
+</section>
+</main>
+</html>

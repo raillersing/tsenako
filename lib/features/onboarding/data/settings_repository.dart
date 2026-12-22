@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
@@ -50,11 +52,27 @@ class SettingsRepository {
   }
 
   /// Vérifie un PIN saisi contre le hachage du propriétaire.
+  /// Supporte le nouveau format PBKDF2-HMAC-SHA256 ainsi que l'ancien SHA-256
+  /// salé (avec migration transparente après succès).
   /// Renvoie `false` si aucun propriétaire ou aucun PIN n'existe.
   Future<bool> verifyPin(String pin) async {
     final owner = await getOwner();
     final hash = owner?.pinHash;
-    if (hash == null || hash.isEmpty) return false;
+    if (owner == null || hash == null || hash.isEmpty) return false;
+
+    if (hash.startsWith('pbkdf2_sha256\$')) {
+      final parts = hash.split('\$');
+      if (parts.length != 4) return false;
+      final iterations = int.tryParse(parts[1]);
+      if (iterations == null || iterations < 1000) return false;
+      try {
+        final salt = base64Decode(parts[2]);
+        final derived = _pbkdf2Sha256(pin, salt, iterations, 32);
+        return _constantTimeEquals(derived, _hexToBytes(parts[3]));
+      } on Exception catch (_) {
+        return false;
+      }
+    }
 
     final parts = hash.split(':');
     if (parts.length != 2) return false;
@@ -66,7 +84,20 @@ class SettingsRepository {
       combined.setAll(0, saltBytes);
       combined.setAll(saltBytes.length, pinBytes);
       final digest = sha256.convert(combined);
-      return digest.toString() == parts[1];
+      final ok = _constantTimeEquals(
+        Uint8List.fromList(digest.bytes),
+        _hexToBytes(parts[1]),
+      );
+      if (ok) {
+        await (_db.update(_db.localUsers)..where((u) => u.id.equals(owner.id)))
+            .write(
+              LocalUsersCompanion(
+                pinHash: Value(_hashPin(pin)),
+                updatedAtUtc: Value(TimeUtils.nowUtc()),
+              ),
+            );
+      }
+      return ok;
     } on Exception catch (_) {
       return false;
     }
@@ -256,18 +287,71 @@ class SettingsRepository {
     });
   }
 
-  /// Hachage du PIN avec sel unique.
-  /// Le sel est stocké dans la valeur hachée (format SHA-256(salt + pin)).
+  static const int _pbkdf2Iterations = 10000;
+
+  /// Hachage du PIN avec sel CSPRNG unique et PBKDF2-HMAC-SHA256.
   String _hashPin(String pin) {
+    final rng = Random.secure();
     final saltBytes = Uint8List.fromList(
-      List<int>.generate(16, (_) => IdUtils.newId().hashCode % 256),
+      List<int>.generate(16, (_) => rng.nextInt(256)),
     );
-    final pinBytes = Uint8List.fromList(utf8.encode(pin));
-    final combined = Uint8List(saltBytes.length + pinBytes.length);
-    combined.setAll(0, saltBytes);
-    combined.setAll(saltBytes.length, pinBytes);
-    final hash = sha256.convert(combined);
-    return '${base64Encode(saltBytes)}:${hash.toString()}';
+    final dk = _pbkdf2Sha256(pin, saltBytes, _pbkdf2Iterations, 32);
+    return 'pbkdf2_sha256\$$_pbkdf2Iterations\$${base64Encode(saltBytes)}\$${_bytesToHex(dk)}';
+  }
+
+  Uint8List _pbkdf2Sha256(
+    String password,
+    Uint8List salt,
+    int iterations,
+    int dkLen,
+  ) {
+    final hmac = Hmac(sha256, utf8.encode(password));
+    const hLen = 32;
+    final blocks = (dkLen + hLen - 1) ~/ hLen;
+    final result = BytesBuilder();
+
+    for (var i = 1; i <= blocks; i++) {
+      final saltBlock = Uint8List(salt.length + 4);
+      saltBlock.setAll(0, salt);
+      saltBlock[salt.length] = (i >> 24) & 0xff;
+      saltBlock[salt.length + 1] = (i >> 16) & 0xff;
+      saltBlock[salt.length + 2] = (i >> 8) & 0xff;
+      saltBlock[salt.length + 3] = i & 0xff;
+
+      var u = hmac.convert(saltBlock).bytes;
+      final t = Uint8List.fromList(u);
+      for (var iter = 1; iter < iterations; iter++) {
+        u = hmac.convert(u).bytes;
+        for (var j = 0; j < hLen; j++) {
+          t[j] ^= u[j];
+        }
+      }
+      result.add(t);
+    }
+    return Uint8List.sublistView(result.toBytes(), 0, dkLen);
+  }
+
+  bool _constantTimeEquals(Uint8List a, Uint8List b) {
+    if (a.length != b.length) return false;
+    var diff = 0;
+    for (var i = 0; i < a.length; i++) {
+      diff |= a[i] ^ b[i];
+    }
+    return diff == 0;
+  }
+
+  String _bytesToHex(Uint8List bytes) =>
+      bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+
+  Uint8List _hexToBytes(String hex) {
+    if (hex.length.isOdd) return Uint8List(0);
+    final out = Uint8List(hex.length ~/ 2);
+    for (var i = 0; i < out.length; i++) {
+      final byte = int.tryParse(hex.substring(i * 2, i * 2 + 2), radix: 16);
+      if (byte == null) return Uint8List(0);
+      out[i] = byte;
+    }
+    return out;
   }
 
   /// Insère un jeu de démonstration clairement identifié.

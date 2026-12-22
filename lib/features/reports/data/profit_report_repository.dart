@@ -192,7 +192,8 @@ class ProfitReportRepository {
     DateTime start,
     DateTime end,
   ) async {
-    final endInclusive = DateTime(end.year, end.month, end.day, 23, 59, 59);
+    final startDay = DateTime.utc(start.year, start.month, start.day);
+    final endExclusive = DateTime.utc(end.year, end.month, end.day).add(const Duration(days: 1));
 
     final allSales = await (_db.select(
       _db.sales,
@@ -201,8 +202,10 @@ class ProfitReportRepository {
         .where(
           (s) =>
               s.storeId == storeId &&
-              s.saleDate.isAfter(start.subtract(const Duration(seconds: 1))) &&
-              s.saleDate.isBefore(endInclusive.add(const Duration(seconds: 1))),
+              s.status != 'cancelled' &&
+              s.status != 'returned' &&
+              !s.saleDate.toUtc().isBefore(startDay) &&
+              s.saleDate.toUtc().isBefore(endExclusive),
         )
         .toList();
 
@@ -362,9 +365,22 @@ class ProfitReportRepository {
   static String _formatMoney(int minor) => 'Ar $minor';
 
   Future<ReportDataQuality> _buildDataQuality(String storeId) async {
-    // Couverture coûts : % lignes avec coût disponible
-    final allSaleLines = await _db.select(_db.saleLines).get();
-    final allAllocations = await _db.select(_db.saleBatchAllocations).get();
+    // Couverture coûts : % lignes du magasin avec coût disponible
+    final storeSales = await (_db.select(
+      _db.sales,
+    )..where((s) => s.storeId.equals(storeId))).get();
+    final storeSaleIds = storeSales.map((s) => s.id).toSet();
+    final allSaleLines = storeSaleIds.isEmpty
+        ? const <SaleLine>[]
+        : await (_db.select(
+            _db.saleLines,
+          )..where((l) => l.saleId.isIn(storeSaleIds))).get();
+    final allLineIds = allSaleLines.map((l) => l.id).toSet();
+    final allAllocations = allLineIds.isEmpty
+        ? const <SaleBatchAllocation>[]
+        : await (_db.select(
+            _db.saleBatchAllocations,
+          )..where((a) => a.saleLineId.isIn(allLineIds))).get();
     final allocByLine = <String, List<SaleBatchAllocation>>{};
     for (final a in allAllocations) {
       allocByLine.putIfAbsent(a.saleLineId, () => []).add(a);
@@ -394,7 +410,7 @@ class ProfitReportRepository {
       if (counts.isNotEmpty) lastInventory = counts.first.countDate;
     } catch (_) {}
 
-    // Stocks négatifs : produits avec stock disponible <=0
+    // Stocks strictement négatifs (< 0)
     var negativeCount = 0;
     try {
       final products =
@@ -406,28 +422,24 @@ class ProfitReportRepository {
       if (productIds.isNotEmpty) {
         final movements = await (_db.select(
           _db.stockMovements,
-        )..where((m) => m.productId.isIn(productIds))).get();
+        )..where((m) => m.storeId.equals(storeId) & m.productId.isIn(productIds))).get();
         final byProduct = <String, int>{};
         for (final m in movements) {
           byProduct[m.productId] =
               (byProduct[m.productId] ?? 0) + m.quantitySignedScaled;
         }
         for (final entry in byProduct.entries) {
-          if (entry.value <= 0) negativeCount++;
-        }
-        // Produits sans mouvements = 0 stock = négatif
-        for (final id in productIds) {
-          if (!byProduct.containsKey(id)) negativeCount++;
+          if (entry.value < 0) negativeCount++;
         }
       }
     } catch (_) {}
 
-    // Corrections = audit inventory_adjust
+    // Corrections = audit inventory_adjust du magasin
     var corrections = 0;
     try {
       final audits = await (_db.select(
         _db.auditEvents,
-      )..where((a) => a.action.equals('inventory_adjust'))).get();
+      )..where((a) => a.storeId.equals(storeId) & a.action.equals('inventory_adjust'))).get();
       corrections = audits.length;
     } catch (_) {}
 

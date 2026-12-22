@@ -18,6 +18,10 @@ model Store {
   firstDayOfWeek      String   @default("monday")
   fiscalYearStart     DateTime @default(now())
   expiryThresholdsJson String  @default("[3,7,14,30]")
+  maxRegisters        Int      @default(3)
+  catalogVersion      Int      @default(1)
+  lastVerifiedBackupAt DateTime?
+  lastBackupHash      String?
   createdAtUtc        DateTime @default(now())
   updatedAtUtc        DateTime @updatedAt
 
@@ -36,6 +40,16 @@ model Store {
   inventoryCounts     InventoryCount[]
   auditEvents         AuditEvent[]
   alertAcks           AlertAcknowledgement[]
+  scanSessions        ScanSession[]
+  businessOperations  BusinessOperation[]
+  loginThrottle       LoginThrottle?
+  authSessions        AuthSession[]
+  registers           PosRegister[]
+  offlineQuotas       OfflineQuota[]
+  saleReturns         SaleReturn[]
+  importPresets       ImportMappingPreset[]
+  importRuns          ImportRun[]
+  backupRecords       BackupRecord[]
 }
 
 model AppSetting {
@@ -58,6 +72,8 @@ model LocalUser {
 
   auditEvents  AuditEvent[]
   alertAcks    AlertAcknowledgement[]
+  scanSessions ScanSession[]
+  authSessions AuthSession[]
 }
 
 model CashAccount {
@@ -106,6 +122,7 @@ model Product {
   trackExpiry     Boolean  @default(false)
   archived        Boolean  @default(false)
   imageUrl        String?
+  syncVersion     Int      @default(1)
   createdAtUtc    DateTime @default(now())
   updatedAtUtc    DateTime @updatedAt
 
@@ -115,8 +132,11 @@ model Product {
   receiptLines    StockReceiptLine[]
   saleLines       SaleLine[]
   inventoryLines  InventoryCountLine[]
+  offlineQuotas   OfflineQuota[]
+  saleReturnLines SaleReturnLine[]
 
   @@unique([storeId, internalCode])
+  @@index([storeId, syncVersion])
 }
 
 model ProductBarcode {
@@ -225,20 +245,27 @@ model StockMovement {
 }
 
 model Sale {
-  id              String   @id
+  id              String       @id
   storeId         String
-  store           Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  store           Store        @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  registerId      String?
+  register        PosRegister? @relation(fields: [registerId], references: [id])
+  soldOffline     Boolean      @default(false)
   documentNumber  String
-  operationId     String   @unique
-  totalMinor      Int      @default(0)
-  discountMinor   Int      @default(0)
-  netAmountMinor  Int      @default(0)
-  status          String   @default("final")
+  operationId     String       @unique
+  totalMinor      Int          @default(0)
+  discountMinor   Int          @default(0)
+  netAmountMinor  Int          @default(0)
+  status          String       @default("final")
   saleDate        DateTime
-  createdAtUtc    DateTime @default(now())
+  createdAtUtc    DateTime     @default(now())
 
   lines           SaleLine[]
   payments        Payment[]
+  returns         SaleReturn[]
+
+  @@index([storeId, saleDate])
+  @@index([registerId])
 }
 
 model SaleLine {
@@ -256,6 +283,7 @@ model SaleLine {
   createdAtUtc           DateTime @default(now())
 
   allocations            SaleBatchAllocation[]
+  returnLines            SaleReturnLine[]
 }
 
 model SaleBatchAllocation {
@@ -409,4 +437,193 @@ model SyncState {
   storeId     String   @id
   lastPulledAt DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+// Isolated phone scanner sessions; never represent stock or sales operations.
+model ScanSession {
+  id String @id
+  storeId String
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  ownerId String
+  owner LocalUser @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  pairingHash String @unique
+  pairingExpiresAt DateTime
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  deviceId String?
+  deviceName String?
+  deviceTokenHash String? @unique
+  verificationCode String?
+  approvedAt DateTime?
+  nextSequence Int @default(0)
+  events ScanEvent[]
+  @@index([storeId, ownerId])
+}
+
+model ScanEvent {
+  id String @id
+  sessionId String
+  session ScanSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  barcode String
+  sequence Int
+  lookupStatus String @default("unknown")
+  productId String?
+  productName String?
+  receivedAt DateTime @default(now())
+  @@index([sessionId, receivedAt, id])
+  @@unique([sessionId, sequence])
+}
+
+model BusinessOperation {
+  id String @id
+  storeId String
+  store Store @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  kind String
+  requestHash String
+  resultId String
+  createdAt DateTime @default(now())
+  @@index([storeId])
+}
+
+model LoginThrottle {
+  storeId String @id
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  failures Int @default(0)
+  lockedUntil DateTime?
+}
+
+model AuthSession {
+  id String @id
+  userId String
+  user LocalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId String
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  @@index([userId, storeId])
+}
+
+model PosRegister {
+  id                       String    @id
+  storeId                  String
+  store                    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name                     String
+  tokenHash                String    @unique
+  active                   Boolean   @default(true)
+  canSellOnline            Boolean   @default(true)
+  canSellOffline           Boolean   @default(false)
+  offlineAuthExpiresAt     DateTime?
+  pendingRevocationAt      DateTime?
+  revokedAt                DateTime?
+  lastSeenAt               DateTime?
+  lastSyncedAt             DateTime?
+  lastKnownPendingCount    Int       @default(0)
+  lastKnownOldestPendingAt DateTime?
+  createdAtUtc             DateTime  @default(now())
+  updatedAtUtc             DateTime  @updatedAt
+
+  quotas                   OfflineQuota[]
+  sales                    Sale[]
+
+  @@index([storeId])
+}
+
+model OfflineQuota {
+  id                    String      @id
+  storeId               String
+  store                 Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  registerId            String
+  register              PosRegister @relation(fields: [registerId], references: [id], onDelete: Cascade)
+  productId             String
+  product               Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  allocatedScaled       Int         @default(0)
+  consumedOfflineScaled Int         @default(0)
+  version               Int         @default(1)
+  updatedAtUtc          DateTime    @updatedAt
+
+  @@unique([registerId, productId])
+  @@index([storeId, productId])
+}
+
+model SaleReturn {
+  id               String           @id
+  storeId          String
+  store            Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  saleId           String
+  sale             Sale             @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  kind             String // return | cancel
+  documentNumber   String
+  operationId      String           @unique
+  reason           String
+  totalRefundMinor Int
+  createdByUserId  String?
+  returnDate       DateTime
+  createdAtUtc     DateTime         @default(now())
+
+  lines            SaleReturnLine[]
+
+  @@index([storeId, saleId])
+}
+
+model SaleReturnLine {
+  id                     String     @id
+  saleReturnId           String
+  saleReturn             SaleReturn @relation(fields: [saleReturnId], references: [id], onDelete: Cascade)
+  saleLineId             String
+  saleLine               SaleLine   @relation(fields: [saleLineId], references: [id], onDelete: Restrict)
+  productId              String
+  product                Product    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantityReturnedScaled Int
+  refundMinor            Int
+  createdAtUtc           DateTime   @default(now())
+
+  @@index([saleLineId])
+}
+
+model ImportMappingPreset {
+  id           String   @id
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name         String
+  importKind   String // catalog | initial_stock
+  matchKey     String   @default("internalCode") // internalCode | barcode
+  mappingJson  String
+  updatedAtUtc DateTime @updatedAt
+
+  @@unique([storeId, name, importKind])
+}
+
+model ImportRun {
+  id            String   @id
+  storeId       String
+  store         Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  operationId   String   @unique
+  importKind    String // catalog | initial_stock
+  fileHash      String
+  createdCount  Int      @default(0)
+  updatedCount  Int      @default(0)
+  skippedCount  Int      @default(0)
+  rejectedCount Int      @default(0)
+  reportJson    String
+  createdAtUtc  DateTime @default(now())
+
+  @@index([storeId, createdAtUtc])
+}
+
+model BackupRecord {
+  id                String    @id
+  storeId           String?
+  store             Store?    @relation(fields: [storeId], references: [id], onDelete: SetNull)
+  filePath          String
+  sha256            String
+  sizeBytes         Int
+  verifiedAtUtc     DateTime?
+  restoreDurationMs Int?
+  status            String    @default("created") // created | verified | failed
+  details           String?
+  createdAtUtc      DateTime  @default(now())
+
+  @@index([storeId, createdAtUtc])
 }

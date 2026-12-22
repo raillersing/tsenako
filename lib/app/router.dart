@@ -15,6 +15,7 @@ import '../features/reports/presentation/profit_report_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/more/presentation/more_screen.dart';
 import '../features/sales/presentation/sales_screen.dart';
+import '../features/sync/presentation/register_enrollment_screen.dart';
 import 'app_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
@@ -47,6 +48,7 @@ GoRouter buildRouter() {
       GoRoute(path: '/cash/journal', builder: (context, state) => const CashJournalScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/cash/sessions', builder: (context, state) => const CashSessionScreen(), parentNavigatorKey: _rootNavigatorKey),
       GoRoute(path: '/accounting', builder: (context, state) => const AccountingScreen(), parentNavigatorKey: _rootNavigatorKey),
+      GoRoute(path: '/register-sync', builder: (context, state) => const RegisterEnrollmentScreen(), parentNavigatorKey: _rootNavigatorKey),
     ],
   );
 }
