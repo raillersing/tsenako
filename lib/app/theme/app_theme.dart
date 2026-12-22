@@ -84,8 +84,10 @@ abstract final class AppTheme {
       brightness: scheme.brightness,
     );
 
-    final bodyFont = base.textTheme;
-    const displayStyle = TextStyle();
+    final bodyFont = TFonts.body != null
+        ? base.textTheme.apply(fontFamily: TFonts.body)
+        : base.textTheme;
+    const displayStyle = TextStyle(fontFamily: TFonts.display);
 
     final textTheme = bodyFont.copyWith(
       displayLarge: displayStyle.copyWith(

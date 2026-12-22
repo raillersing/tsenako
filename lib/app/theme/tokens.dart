@@ -58,3 +58,12 @@ abstract final class TShadow {
     offset: Offset(0, 8),
   );
 }
+
+/// Familles de polices préparées pour un passage immédiat en polices locales.
+/// Dès que les fichiers `.ttf` sont ajoutés dans `assets/fonts/` et déclarés
+/// dans `pubspec.yaml` sous les noms `'Fraunces'` et `'PlusJakartaSans'`,
+/// remplacez simplement `null` par ces noms — aucune autre modification requise.
+abstract final class TFonts {
+  static const String? display = null; // -> 'Fraunces'
+  static const String? body = null; // -> 'PlusJakartaSans'
+}
