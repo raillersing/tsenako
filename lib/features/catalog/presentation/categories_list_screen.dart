@@ -25,7 +25,7 @@ class CategoriesListScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Catégories'),
+        title: const Text('Stock'),
         actions: [
           IconButton(
             icon: const Icon(Icons.inventory_2_outlined),
@@ -133,10 +133,10 @@ class CategoriesListScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: TSpace.sm),
-            for (final category in state.categories)
+            for (final (index, category) in state.categories.indexed)
               _CategoryCard(
                 category: category,
-                dotColor: _parseColor(category.colorHex),
+                paletteIndex: index,
                 isDark: isDark,
                 onTap: () => _openForm(context, ref, category),
                 onMore: () => _showActions(context, ref, category),
@@ -145,16 +145,6 @@ class CategoriesListScreen extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Color? _parseColor(String? hex) {
-    if (hex == null || hex.isEmpty) return null;
-    final buffer = StringBuffer();
-    if (hex.length == 6 || hex.length == 7) buffer.write('ff');
-    buffer.write(hex.replaceFirst('#', ''));
-    final value = int.tryParse(buffer.toString(), radix: 16);
-    if (value == null) return null;
-    return Color(value);
   }
 
   Future<void> _openForm(
@@ -373,24 +363,41 @@ class _QuickStockActions extends StatelessWidget {
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({
     required this.category,
-    required this.dotColor,
+    required this.paletteIndex,
     required this.isDark,
     required this.onTap,
     required this.onMore,
   });
 
   final Category category;
-  final Color? dotColor;
+  final int paletteIndex;
   final bool isDark;
   final VoidCallback onTap;
   final VoidCallback onMore;
+
+  (Color bg, Color fg) _warmTone() {
+    final lightPairs = <(Color, Color)>[
+      (TColors.okBg, TColors.green700),
+      (TColors.warnBg, TColors.mangoDark),
+      (TColors.sand, TColors.green900),
+      (TColors.dangerBg, TColors.danger),
+    ];
+    final darkPairs = <(Color, Color)>[
+      (TColors.nightSand, TColors.lime),
+      (TColors.nightWarnBg, TColors.nightWarn),
+      (TColors.nightLine, TColors.nightInk),
+      (TColors.nightDangerBg, TColors.nightDanger),
+    ];
+    final list = isDark ? darkPairs : lightPairs;
+    return list[paletteIndex % list.length];
+  }
 
   @override
   Widget build(BuildContext context) {
     final bg = isDark ? TColors.nightCard : TColors.paper;
     final line = isDark ? TColors.nightLine : TColors.line;
     final ink = isDark ? TColors.nightInk : TColors.ink;
-    final effectiveColor = dotColor ?? (isDark ? TColors.lime : TColors.green900);
+    final (chipBg, chipFg) = _warmTone();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -413,7 +420,7 @@ class _CategoryCard extends StatelessWidget {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: effectiveColor.withValues(alpha: 0.16),
+                    color: chipBg,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Center(
@@ -422,7 +429,7 @@ class _CategoryCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
-                        color: effectiveColor,
+                        color: chipFg,
                       ),
                     ),
                   ),

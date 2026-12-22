@@ -139,8 +139,6 @@ class MoreScreen extends ConsumerWidget {
                               const SizedBox(height: 2),
                               Text(
                                 _syncSubtitle(syncStatus),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   color: Colors.white70,

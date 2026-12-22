@@ -87,11 +87,11 @@ void main() {
         if (find.byType(CircularProgressIndicator).evaluate().isNotEmpty) {
           fail('Accueil encore en chargement : spinner infini reproduit.');
         }
-        // L'accueil affiche son résumé : plus aucun spinner.
-        expect(find.text('Votre magasin'), findsOneWidget);
+        // L'accueil affiche le vrai nom du magasin : plus aucun spinner.
+        expect(find.text('Magasin Test'), findsOneWidget);
         expect(find.textContaining('Valeur du stock'), findsOneWidget);
         expect(find.byType(CircularProgressIndicator), findsNothing);
-        expect(find.text('Magasin Test'), findsNothing); // pas l'onboarding
+        expect(find.byType(OnboardingScreen), findsNothing);
       },
     );
 

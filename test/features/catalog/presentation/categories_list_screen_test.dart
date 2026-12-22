@@ -49,7 +49,7 @@ void main() {
       await tester.pumpWidget(wrap(const CategoriesListScreen()));
       await tester.pumpAndSettle();
 
-      expect(find.text('Catégories'), findsOneWidget);
+      expect(find.text('Stock'), findsOneWidget);
       expect(find.text('Aucune catégorie'), findsOneWidget);
       expect(find.text('Ajouter une catégorie'), findsOneWidget);
     });

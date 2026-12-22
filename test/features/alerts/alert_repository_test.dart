@@ -184,5 +184,42 @@ void main() {
       final alertsAfter = await repository.getAlerts(storeId, ownerId);
       expect(alertsAfter.value, isEmpty);
     });
+
+    test("formate correctement l'expiration du jour même sans 'dans'", () async {
+      final now = TimeUtils.nowUtc();
+      final today = TimeUtils.todayInZone('UTC');
+      final batchTodayId = IdUtils.newId();
+      await db.into(db.stockBatches).insert(
+            StockBatchesCompanion.insert(
+              id: batchTodayId,
+              productId: productId,
+              lotNumber: const Value('LOT-TODAY'),
+              expiryDate: Value(today),
+              receivedDate: now,
+              createdAtUtc: now,
+            ),
+          );
+      await db.into(db.stockMovements).insert(
+            StockMovementsCompanion.insert(
+              id: IdUtils.newId(),
+              storeId: storeId,
+              productId: productId,
+              batchId: Value(batchTodayId),
+              movementType: 'receipt_in',
+              quantitySignedScaled: 2000,
+              operationId: IdUtils.newOperationId(),
+              movementDate: now,
+              createdAtUtc: now,
+            ),
+          );
+
+      final result = await repository.getAlerts(storeId, ownerId);
+      expect(result.isSuccess, isTrue);
+      final todayAlert = result.value!.firstWhere(
+        (a) => a.batchId == batchTodayId,
+      );
+      expect(todayAlert.type, AlertType.expiryToday);
+      expect(todayAlert.subtitle, "LOT-TODAY — expire aujourd'hui");
+    });
   });
 }

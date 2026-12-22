@@ -100,7 +100,7 @@ void main() {
       // bento v4: CA ink + bento grid remplace les 4 cards
       expect(find.textContaining('Chiffre'), findsOneWidget);
       expect(find.textContaining('Valeur du stock'), findsOneWidget);
-      expect(find.text('Votre magasin'), findsOneWidget);
+      expect(find.text('Magasin Dashboard'), findsOneWidget);
     });
 
     testWidgets('affiche la valeur du stock', (tester) async {

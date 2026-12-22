@@ -123,7 +123,9 @@ class AlertRepository {
             type: type,
             severity: _severityFor(type),
             title: product.name,
-            subtitle: '$lotLabel — expire dans ${_daysLabel(days)}',
+            subtitle: days == 0
+                ? "$lotLabel — expire aujourd'hui"
+                : '$lotLabel — expire dans ${_daysLabel(days)}',
             entityId: batch.id,
             productId: product.id,
             batchId: batch.id,

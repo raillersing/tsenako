@@ -138,9 +138,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           TsenakoHeader(
             kicker: 'Bonjour,',
-            title: 'Votre magasin',
-            subtitle:
-                '${storeName != null && storeName.trim().isNotEmpty ? '${storeName.trim()} • ' : ''}$formattedDate',
+            title: displayName,
+            subtitle: formattedDate,
             trailing: CircleAvatar(
               radius: 22,
               backgroundColor: isDark ? TColors.lime : TColors.green900,
@@ -216,13 +215,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 );
               }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: stockCard),
-                  const SizedBox(width: 12),
-                  Expanded(child: alertsCard),
-                ],
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: stockCard),
+                    const SizedBox(width: 12),
+                    Expanded(child: alertsCard),
+                  ],
+                ),
               );
             },
           ),
