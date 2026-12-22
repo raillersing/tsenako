@@ -361,9 +361,6 @@ class ProfitReportRepository {
     );
   }
 
-  // ignore: unused_element
-  static String _formatMoney(int minor) => 'Ar $minor';
-
   Future<ReportDataQuality> _buildDataQuality(String storeId) async {
     // Couverture coûts : % lignes du magasin avec coût disponible
     final storeSales = await (_db.select(

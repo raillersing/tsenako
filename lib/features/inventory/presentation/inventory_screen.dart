@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
 import '../../../core/app_strings.dart';
 import '../../import/presentation/import_preview_screen.dart';
 import 'inventory_controller.dart';
@@ -140,16 +141,21 @@ class _ImportExcelCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? TColors.nightSand : TColors.okBg;
+    final accent = isDark ? TColors.lime : TColors.green900;
+    final ink = isDark ? TColors.nightInk : TColors.ink;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF7EF),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF0B6B4D), width: 1.4),
+        color: bg,
+        borderRadius: BorderRadius.circular(TRadius.button),
+        border: Border.all(color: accent, width: 1.4),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(TRadius.button),
           onTap: () {
             try {
               GoRouter.of(context).push('/import-inventory');
@@ -169,43 +175,37 @@ class _ImportExcelCard extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0B6B4D),
+                    color: accent,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.upload_file,
-                    color: Colors.white,
+                    color: isDark ? TColors.green900 : Colors.white,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: const [
+                    children: [
                       Text(
                         'Importer un inventaire (Excel)',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 15,
-                          color: Color(0xFF0A0F1E),
+                          color: ink,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Produits, prix, stock initial, DLC et codes-barres '
                         'depuis un fichier .xlsx',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF5B6472),
-                        ),
+                        style: TextStyle(fontSize: 12.5, color: inkSoft),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right,
-                  color: Color(0xFF0B6B4D),
-                ),
+                Icon(Icons.chevron_right_rounded, color: accent),
               ],
             ),
           ),
@@ -229,18 +229,64 @@ class _CountTile extends StatelessWidget {
         '${count.countDate.month.toString().padLeft(2, '0')}/'
         '${count.countDate.year}';
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final badgeBg = isFinalized
+        ? (isDark ? TColors.nightSand : TColors.okBg)
+        : (isDark ? TColors.nightWarnBg : TColors.warnBg);
+    final badgeFg = isFinalized
+        ? (isDark ? TColors.lime : TColors.green700)
+        : (isDark ? TColors.nightWarn : TColors.mangoDark);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: Theme.of(context).colorScheme.outlineVariant)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       child: Material(
         color: Colors.transparent,
         child: ListTile(
-        leading: Container(width: 36, height: 36, decoration: BoxDecoration(color: isFinalized ? const Color(0xFFEAF7EF) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(10)), child: Icon(isFinalized ? Icons.check_circle : Icons.edit, color: isFinalized ? const Color(0xFF0B6B4D) : const Color(0xFF9A5A0A), size: 18)),
-        title: Text('Comptage du $date', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text('${count.lines.length} produit(s)', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
-        trailing: Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4), decoration: BoxDecoration(color: isFinalized ? const Color(0xFFEAF7EF) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)), child: Text(isFinalized ? 'Finalisé' : 'Brouillon', style: TextStyle(fontSize: 11, color: isFinalized ? const Color(0xFF0B6B4D) : const Color(0xFF9A5A0A), fontWeight: FontWeight.w700))),
-        onTap: onTap,
-      ),
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              isFinalized ? Icons.check_circle : Icons.edit,
+              color: badgeFg,
+              size: 18,
+            ),
+          ),
+          title: Text(
+            'Comptage du $date',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Text(
+            '${count.lines.length} produit(s)',
+            style: TextStyle(
+              fontSize: 12.5,
+              color: isDark ? TColors.nightInkSoft : TColors.inkSoft,
+            ),
+          ),
+          trailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: badgeBg,
+              borderRadius: BorderRadius.circular(TRadius.chip),
+            ),
+            child: Text(
+              isFinalized ? 'Finalisé' : 'Brouillon',
+              style: TextStyle(
+                fontSize: 12,
+                color: badgeFg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          onTap: onTap,
+        ),
       ),
     );
   }

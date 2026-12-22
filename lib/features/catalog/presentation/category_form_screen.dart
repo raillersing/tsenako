@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
 import '../../../core/result.dart';
 import '../../../database/app_database.dart';
 import '../data/category_repository.dart';
@@ -21,22 +22,8 @@ class _CategoryFormScreenState extends ConsumerState<CategoryFormScreen> {
   bool _saving = false;
   String? _error;
 
-  /// Palette de couleurs proposée au doigt : 12 teintes franches, bien
-  /// distinctes entre elles, lisible en clair comme en sombre.
-  static const _palette = <String, Color>{
-    '#EF4444': Color(0xFFEF4444),
-    '#F97316': Color(0xFFF97316),
-    '#EAB308': Color(0xFFEAB308),
-    '#84CC16': Color(0xFF84CC16),
-    '#16A34A': Color(0xFF16A34A),
-    '#14B8A6': Color(0xFF14B8A6),
-    '#0EA5E9': Color(0xFF0EA5E9),
-    '#3B82F6': Color(0xFF3B82F6),
-    '#8B5CF6': Color(0xFF8B5CF6),
-    '#EC4899': Color(0xFFEC4899),
-    '#8D6E63': Color(0xFF8D6E63),
-    '#64748B': Color(0xFF64748B),
-  };
+  /// Palette de couleurs proposée au doigt (centralisée dans `tokens.dart`).
+  static const _palette = kCategoryPalette;
 
   @override
   void initState() {

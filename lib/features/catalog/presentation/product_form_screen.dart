@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/widgets/money_text.dart';
 import '../../../core/app_strings.dart';
 import '../../../core/id_utils.dart';
 import '../../../database/app_database.dart';
@@ -592,8 +593,8 @@ class _MargeCard extends StatelessWidget {
         : pct < 0
         ? scheme.error
         : pct < targetPercent
-        ? (isLight ? const Color(0xFF9A5A0A) : scheme.secondary)
-        : (isLight ? const Color(0xFF0B6B4D) : scheme.primary);
+        ? (isLight ? TColors.mangoDark : scheme.secondary)
+        : (isLight ? TColors.green700 : scheme.primary);
     final bg = pct == null
         ? scheme.surfaceContainerHighest
         : pct < 0
@@ -633,18 +634,21 @@ class _MargeCard extends StatelessWidget {
               else ...[
                 Text(
                   '${pct.toStringAsFixed(1)}%',
-                  style: GoogleFonts.fraunces(
-                    fontWeight: FontWeight.w900,
+                  style: TextStyle(
+                    fontFamily: TFonts.display,
+                    fontWeight: FontWeight.w800,
                     fontSize: 22,
                     color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 Text(
-                  'Ar ${val ?? 0}',
-                  style: GoogleFonts.ibmPlexMono(
-                    fontSize: 11,
+                  formatMoneyAr(val ?? 0),
+                  style: TextStyle(
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: color,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],

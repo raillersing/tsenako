@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../app/prototype_widgets.dart';
 import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/widgets/money_text.dart';
 import '../data/excel_inventory_parser.dart';
 import '../data/inventory_import_service.dart';
 
@@ -128,11 +129,7 @@ class _ImportInventoryScreenState extends ConsumerState<ImportInventoryScreen> {
   Widget build(BuildContext context) {
     final imported = _imported;
     return Scaffold(
-      backgroundColor: ProtoColors.bg,
-      appBar: AppBar(
-        title: const Text('Importer un inventaire'),
-        backgroundColor: ProtoColors.bg,
-      ),
+      appBar: AppBar(title: const Text('Importer un inventaire')),
       body: SafeArea(
         child: _parsing
             ? const Center(child: CircularProgressIndicator())
@@ -163,15 +160,19 @@ class _StartView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? TColors.nightCard : TColors.paper;
+    final line = isDark ? TColors.nightLine : TColors.line;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.9),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: ProtoColors.line),
+            color: cardBg,
+            borderRadius: BorderRadius.circular(TRadius.card),
+            border: Border.all(color: line),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,12 +183,9 @@ class _StartView extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Choisissez un fichier .xlsx dont la première ligne contient '
-                'les titres de colonnes. L\'ordre des colonnes est libre.',
-                style: TextStyle(
-                  color: Colors.grey.shade700,
-                  height: 1.4,
-                ),
+                "Choisissez un fichier .xlsx dont la première ligne contient "
+                "les titres de colonnes. L'ordre des colonnes est libre.",
+                style: TextStyle(color: inkSoft, height: 1.4),
               ),
               const SizedBox(height: 12),
               const _ColumnHelp(
@@ -221,13 +219,19 @@ class _StartView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: ProtoColors.crit.withValues(alpha: 0.08),
+              color: isDark ? TColors.nightDangerBg : TColors.dangerBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ProtoColors.crit.withValues(alpha: 0.4)),
+              border: Border.all(
+                color: (isDark ? TColors.nightDanger : TColors.danger)
+                    .withValues(alpha: 0.4),
+              ),
             ),
             child: Text(
               error!,
-              style: const TextStyle(color: ProtoColors.crit, height: 1.4),
+              style: TextStyle(
+                color: isDark ? TColors.nightDanger : TColors.danger,
+                height: 1.4,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -235,11 +239,11 @@ class _StartView extends StatelessWidget {
         FilledButton.icon(
           onPressed: onPick,
           style: FilledButton.styleFrom(
-            backgroundColor: ProtoColors.ink,
+            backgroundColor: TColors.green900,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.all(16),
+            minimumSize: const Size.fromHeight(56),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(TRadius.button),
             ),
           ),
           icon: const Icon(Icons.upload_file),
@@ -259,17 +263,25 @@ class _ColumnHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         children: [
-          Icon(icon, size: 16, color: ProtoColors.accent),
+          Icon(
+            icon,
+            size: 16,
+            color: isDark ? TColors.lime : TColors.green700,
+          ),
           const SizedBox(width: 8),
           Expanded(child: Text(label, style: const TextStyle(fontSize: 13))),
           if (required)
             Text(
               'obligatoire',
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              style: TextStyle(
+                fontSize: 12,
+                color: isDark ? TColors.nightInkSoft : TColors.inkSoft,
+              ),
             ),
         ],
       ),
@@ -332,10 +344,11 @@ class _PreviewView extends StatelessWidget {
           child: FilledButton(
             onPressed: (importing || result.validCount == 0) ? null : onConfirm,
             style: FilledButton.styleFrom(
-              backgroundColor: ProtoColors.accent,
-              padding: const EdgeInsets.all(14),
+              backgroundColor: TColors.green700,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(56),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(TRadius.button),
               ),
             ),
             child: importing
@@ -368,16 +381,19 @@ class _RowTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final error = row.error;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final dangerColor = isDark ? TColors.nightDanger : TColors.danger;
+    final okColor = isDark ? TColors.lime : TColors.green700;
+    final line = isDark ? TColors.nightLine : TColors.line;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: error != null
-              ? ProtoColors.crit.withValues(alpha: 0.5)
-              : ProtoColors.line,
+          color: error != null ? dangerColor.withValues(alpha: 0.5) : line,
         ),
       ),
       child: Row(
@@ -385,7 +401,7 @@ class _RowTile extends StatelessWidget {
           Icon(
             error != null ? Icons.error_outline : Icons.check_circle_outline,
             size: 20,
-            color: error != null ? ProtoColors.crit : ProtoColors.accent,
+            color: error != null ? dangerColor : okColor,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -400,15 +416,12 @@ class _RowTile extends StatelessWidget {
                 if (error != null)
                   Text(
                     error,
-                    style: const TextStyle(
-                      color: ProtoColors.crit,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: dangerColor, fontSize: 12),
                   )
                 else
                   Text(
                     [
-                      'Ar ${row.salePriceMinor}',
+                      formatMoneyAr(row.salePriceMinor),
                       if (row.quantity > 0)
                         '${row.quantity.toStringAsFixed(row.quantity.truncateToDouble() == row.quantity ? 0 : 2)} ${row.unit.isEmpty ? 'pc' : row.unit}',
                       if (row.categoryName != null) row.categoryName!,
@@ -418,7 +431,8 @@ class _RowTile extends StatelessWidget {
                     ].join(' • '),
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.grey.shade700,
+                      color: inkSoft,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
@@ -439,10 +453,18 @@ class _ResultView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final line = isDark ? TColors.nightLine : TColors.line;
+    final cardBg = isDark ? TColors.nightCard : TColors.paper;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Icon(Icons.check_circle, size: 56, color: ProtoColors.accent),
+        Icon(
+          Icons.check_circle_rounded,
+          size: 56,
+          color: isDark ? TColors.lime : TColors.green600,
+        ),
         const SizedBox(height: 12),
         Text(
           'Import terminé',
@@ -457,7 +479,7 @@ class _ResultView extends StatelessWidget {
           '${imported.categoriesCreated > 0 ? ', ${imported.categoriesCreated} catégories créées' : ''}'
           '${imported.stockLinesCreated > 0 ? ', ${imported.stockLinesCreated} stocks initiaux enregistrés' : ''}',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey.shade700),
+          style: TextStyle(color: inkSoft),
         ),
         const SizedBox(height: 24),
         if (imported.skipped.isNotEmpty) ...[
@@ -469,9 +491,9 @@ class _ResultView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ProtoColors.line),
+              color: cardBg,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: line),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -487,7 +509,7 @@ class _ResultView extends StatelessWidget {
                 if (imported.skipped.length > 20)
                   Text(
                     '… et ${imported.skipped.length - 20} autres.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: inkSoft),
                   ),
               ],
             ),
@@ -497,11 +519,11 @@ class _ResultView extends StatelessWidget {
         FilledButton(
           onPressed: onFinish,
           style: FilledButton.styleFrom(
-            backgroundColor: ProtoColors.ink,
+            backgroundColor: TColors.green900,
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.all(14),
+            minimumSize: const Size.fromHeight(56),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(TRadius.button),
             ),
           ),
           child: const Text('Terminé'),

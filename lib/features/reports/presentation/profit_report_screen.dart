@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/widgets/money_text.dart';
 import '../../../core/app_strings.dart';
-import '../../../core/money.dart';
 import 'profit_report_controller.dart';
 
 /// Écran de rapport de marge.
@@ -299,7 +299,7 @@ class _EvolutionBars extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'CA total ${Money.formatMinor(report.revenue)} • ${Money.formatMinor(report.grossProfit)} marge',
+              'CA total ${formatMoneyAr(report.revenue)} • ${formatMoneyAr(report.grossProfit)} marge',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -361,13 +361,13 @@ class _SummaryCard extends StatelessWidget {
                 Expanded(
                   child: _Metric(
                     label: AppStrings.profitReportRevenue,
-                    value: Money.formatMinor(report.revenue),
+                    value: formatMoneyAr(report.revenue),
                   ),
                 ),
                 Expanded(
                   child: _Metric(
                     label: AppStrings.profitReportCogs,
-                    value: Money.formatMinor(report.cogs),
+                    value: formatMoneyAr(report.cogs),
                   ),
                 ),
               ],
@@ -378,7 +378,7 @@ class _SummaryCard extends StatelessWidget {
                 Expanded(
                   child: _Metric(
                     label: AppStrings.profitReportGrossProfit,
-                    value: Money.formatMinor(report.grossProfit),
+                    value: formatMoneyAr(report.grossProfit),
                     valueColor: report.grossProfit >= 0
                         ? Theme.of(context).colorScheme.primary
                         : Theme.of(context).colorScheme.error,
@@ -455,7 +455,7 @@ class _ComparisonCard extends StatelessWidget {
                 Expanded(
                   child: _Metric(
                     label: 'CA précédent',
-                    value: Money.formatMinor(c.previousRevenue),
+                    value: formatMoneyAr(c.previousRevenue),
                   ),
                 ),
                 Expanded(
@@ -472,7 +472,7 @@ class _ComparisonCard extends StatelessWidget {
                 Expanded(
                   child: _Metric(
                     label: 'Marge précédente',
-                    value: Money.formatMinor(c.previousGrossProfit),
+                    value: formatMoneyAr(c.previousGrossProfit),
                   ),
                 ),
                 Expanded(
@@ -572,7 +572,7 @@ class _TopProductsSection extends StatelessWidget {
                   borderData: FlBorderData(show: false),
                 ))),
                 const SizedBox(height: 8),
-                ...report.topByQuantity.map((p) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(p.productName, style: const TextStyle(fontSize: 12))), Text('${(p.quantityScaled / p.quantityScale).toStringAsFixed(1)} ${p.unit} • ${Money.formatMinor(p.revenue)}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600))]))),
+                ...report.topByQuantity.map((p) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(p.productName, style: const TextStyle(fontSize: 12))), Text('${(p.quantityScaled / p.quantityScale).toStringAsFixed(1)} ${p.unit} • ${formatMoneyAr(p.revenue)}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFeatures: [FontFeature.tabularFigures()]))]))),
               ]),
             ),
           ),
@@ -604,7 +604,7 @@ class _TopProductsSection extends StatelessWidget {
                   borderData: FlBorderData(show: false),
                 ))),
                 const SizedBox(height: 8),
-                ...report.topByProfit.map((p) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(p.productName, style: const TextStyle(fontSize: 12))), Text('${Money.formatMinor(p.profit)} • ${p.profit >= 0 ? '+' : ''}${p.revenue > 0 ? ((p.profit / p.revenue) * 100).toStringAsFixed(1) : '—'}%', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: p.profit >= 0 ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error))]))),
+                ...report.topByProfit.map((p) => Padding(padding: const EdgeInsets.symmetric(vertical: 2), child: Row(children: [Expanded(child: Text(p.productName, style: const TextStyle(fontSize: 12))), Text('${formatMoneyAr(p.profit)} • ${p.profit >= 0 ? '+' : ''}${p.revenue > 0 ? ((p.profit / p.revenue) * 100).toStringAsFixed(1) : '—'}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, fontFeatures: const [FontFeature.tabularFigures()], color: p.profit >= 0 ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.error))]))),
               ]),
             ),
           ),
@@ -633,8 +633,11 @@ class _Metric extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           value,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w700, color: valueColor),
+          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: valueColor,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );
@@ -651,16 +654,17 @@ class _SaleLineTile extends StatelessWidget {
     return ListTile(
       title: Text(sale.documentNumber),
       subtitle: Text(
-        '${_formatDate(sale.saleDate)} — ${Money.formatMinor(sale.revenue)}',
+        '${_formatDate(sale.saleDate)} — ${formatMoneyAr(sale.revenue)}',
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Text(
-            Money.formatMinor(sale.grossProfit),
+            formatMoneyAr(sale.grossProfit),
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w600,
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: sale.grossProfit >= 0
                   ? Theme.of(context).colorScheme.primary
                   : Theme.of(context).colorScheme.error,

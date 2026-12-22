@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../app/widgets/money_text.dart';
 import '../../../core/app_strings.dart';
-import '../../../core/money.dart';
 
 /// Résultat saisi dans le dialogue de clôture de session.
 class CloseSessionResult {
@@ -52,15 +52,17 @@ class _CloseSessionDialogState extends State<CloseSessionDialog> {
         children: [
           Text(
             '${AppStrings.cashSessionExpectedAmountLabel} '
-            '${Money.formatMinor(widget.expectedBalanceMinor)}',
-            style: theme.textTheme.titleMedium,
+            '${formatMoneyAr(widget.expectedBalanceMinor)}',
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           const SizedBox(height: 16),
           TextField(
             controller: _amountController,
             decoration: const InputDecoration(
               labelText: AppStrings.cashSessionCountedAmountLabel,
-              prefixText: 'Ar ',
+              suffixText: 'Ar',
               border: OutlineInputBorder(),
             ),
             keyboardType: TextInputType.number,
@@ -71,8 +73,9 @@ class _CloseSessionDialogState extends State<CloseSessionDialog> {
           const SizedBox(height: 16),
           Text(
             '${AppStrings.cashSessionDifferenceLabel} '
-            '${Money.formatMinor(_differenceMinor)}',
+            '${formatMoneyAr(_differenceMinor)}',
             style: theme.textTheme.titleSmall?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
               color: _differenceMinor == 0
                   ? theme.colorScheme.primary
                   : theme.colorScheme.error,

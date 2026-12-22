@@ -1,9 +1,9 @@
-// ignore_for_file: type=lint
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/prototype_widgets.dart';
+import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
 import '../../../core/app_strings.dart';
 import '../../../database/app_database.dart';
 import '../../catalog/presentation/barcode_scanner_screen.dart';
@@ -11,7 +11,6 @@ import '../../catalog/presentation/product_form_screen.dart';
 import '../../catalog/presentation/products_list_screen.dart';
 import '../data/stock_receipt_repository.dart';
 import 'receiving_controller.dart';
-import '../../../app/providers.dart';
 
 class ReceivingScreen extends ConsumerStatefulWidget {
   const ReceivingScreen({super.key});
@@ -52,7 +51,7 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
         child: suppliersAsync.when(
           data: (suppliers) => _body(context, state, suppliers),
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, __) => const Center(child: Text('Erreur de chargement.')),
+          error: (_, _) => const Center(child: Text('Erreur de chargement.')),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -82,7 +81,7 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         heroTag: 'receiving_add_product_fab',
-        backgroundColor: ProtoColors.ink,
+        backgroundColor: TColors.mango,
         foregroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         onPressed: state.saving ? null : () => _pickProduct(context),
@@ -96,16 +95,18 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
     ReceivingDraftState state,
     List<Supplier> suppliers,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final line = isDark ? TColors.nightLine : TColors.line;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        // subnav prototype
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ProtoColors.line),
+            border: Border.all(color: line),
           ),
           child: Row(
             children: [
@@ -170,16 +171,13 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              border: Border.all(
-                color: ProtoColors.line,
-                style: BorderStyle.solid,
-              ),
+              border: Border.all(color: line, style: BorderStyle.solid),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Text(
+            child: Text(
               'Aucune ligne',
               textAlign: TextAlign.center,
-              style: TextStyle(color: ProtoColors.muted, fontSize: 12),
+              style: TextStyle(color: inkSoft, fontSize: 12),
             ),
           )
         else
@@ -224,7 +222,9 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               state.error!,
-              style: const TextStyle(color: ProtoColors.crit),
+              style: TextStyle(
+                color: isDark ? TColors.nightDanger : TColors.danger,
+              ),
             ),
           ),
       ],
@@ -249,14 +249,14 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
     final result = await Navigator.of(context).push<ScanResult>(
       MaterialPageRoute(builder: (_) => const BarcodeScannerScreen()),
     );
-    if (result == null || !mounted) return;
+    if (result == null || !context.mounted) return;
 
     switch (result) {
       case ScanFoundProduct(:final productId):
         final product = await ref
             .read(productRepositoryProvider)
             .getById(productId);
-        if (!mounted) return;
+        if (!context.mounted) return;
         if (product == null || product.archived) {
           _toast(context, 'Produit introuvable ou archivé.');
           return;
@@ -277,15 +277,15 @@ class _ReceivingScreenState extends ConsumerState<ReceivingScreen> {
             builder: (_) => ProductFormScreen(initialBarcode: rawValue),
           ),
         );
-        if (saved != true || !mounted) return;
+        if (saved != true || !context.mounted) return;
         // Le formulaire ne renvoie pas le produit : on le retrouve par
         // le code qui vient d'être rattaché.
         final store = await ref.read(currentStoreProvider.future);
-        if (store == null || !mounted) return;
+        if (store == null || !context.mounted) return;
         final created = await ref
             .read(productRepositoryProvider)
             .findByBarcode(store.id, rawValue);
-        if (!mounted) return;
+        if (!context.mounted) return;
         if (created != null) {
           ref.read(receivingControllerProvider.notifier).addProduct(created);
         }
@@ -376,20 +376,24 @@ Widget _label(BuildContext context, String t) => Padding(
     ),
   ),
 );
-InputDecoration _dec(BuildContext context, String hint) => InputDecoration(
-  hintText: hint,
-  filled: true,
-  fillColor: Theme.of(context).colorScheme.surface,
-  contentPadding: const EdgeInsets.all(11),
-  border: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: const BorderSide(color: ProtoColors.line),
-  ),
-  enabledBorder: OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: const BorderSide(color: ProtoColors.line),
-  ),
-);
+InputDecoration _dec(BuildContext context, String hint) {
+  final isDark = Theme.of(context).brightness == Brightness.dark;
+  final line = isDark ? TColors.nightLine : TColors.line;
+  return InputDecoration(
+    hintText: hint,
+    filled: true,
+    fillColor: Theme.of(context).colorScheme.surface,
+    contentPadding: const EdgeInsets.all(11),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: line),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: line),
+    ),
+  );
+}
 
 class _SupplierProto extends StatelessWidget {
   const _SupplierProto({
@@ -402,11 +406,12 @@ class _SupplierProto extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: ProtoColors.line),
+        border: Border.all(color: isDark ? TColors.nightLine : TColors.line),
         borderRadius: BorderRadius.circular(12),
       ),
       child: DropdownButtonHideUnderline(
@@ -455,7 +460,11 @@ class _DateProto extends StatelessWidget {
         padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          border: Border.all(color: ProtoColors.line),
+          border: Border.all(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? TColors.nightLine
+                : TColors.line,
+          ),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
@@ -512,12 +521,13 @@ class _LineProtoState extends ConsumerState<_LineProto> {
     _syncFromDraft(line);
     final p = line.product;
     final c = ref.read(receivingControllerProvider.notifier);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ProtoColors.line),
+        border: Border.all(color: isDark ? TColors.nightLine : TColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,14 +538,14 @@ class _LineProtoState extends ConsumerState<_LineProto> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: ProtoColors.lime,
-                  borderRadius: BorderRadius.circular(8),
+                  color: isDark ? TColors.nightSand : TColors.sand,
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   p.name.isNotEmpty ? p.name[0].toUpperCase() : '·',
-                  style: const TextStyle(
-                    color: ProtoColors.accent,
+                  style: TextStyle(
+                    color: isDark ? TColors.lime : TColors.green900,
                     fontWeight: FontWeight.w800,
                     fontSize: 16,
                   ),
@@ -582,11 +592,12 @@ class _LineProtoState extends ConsumerState<_LineProto> {
                   controller: _qty,
                   onChanged: (t) {
                     final v = double.tryParse(t.replaceAll(',', '.'));
-                    if (v != null)
+                    if (v != null) {
                       c.setQuantity(
                         widget.index,
                         (v * p.quantityScale).round(),
                       );
+                    }
                   },
                 ),
               ),
@@ -596,8 +607,8 @@ class _LineProtoState extends ConsumerState<_LineProto> {
                   readOnly: state.saving,
                   keyboardType: TextInputType.number,
                   decoration: InputDecoration(
-                    labelText: 'Coût Ar',
-                    prefixText: 'Ar ',
+                    labelText: 'Coût (Ar)',
+                    suffixText: 'Ar',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

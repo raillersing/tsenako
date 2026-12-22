@@ -303,17 +303,15 @@ class ProfitPdfExporter {
   }
 
   String _formatMoney(int minor) {
-    final digits = minor.toString();
+    final isNegative = minor < 0;
+    final digits = minor.abs().toString();
     final buffer = StringBuffer();
-    var count = 0;
-    for (var i = digits.length - 1; i >= 0; i--) {
-      if (count > 0 && count % 3 == 0) {
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) {
         buffer.write(' ');
       }
       buffer.write(digits[i]);
-      count++;
     }
-    final formatted = buffer.toString().split('').reversed.join();
-    return 'Ar $formatted';
+    return '${isNegative ? '-' : ''}$buffer Ar';
   }
 }

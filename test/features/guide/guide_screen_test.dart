@@ -84,13 +84,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // Repliée : les étapes ne sont pas visibles.
-      expect(find.textContaining('Ouvrez l\'onglet « Ventes »'), findsNothing);
+      expect(find.textContaining('Ouvrez l\'onglet « Vendre »'), findsNothing);
 
       await tester.ensureVisible(find.text('3. Vendre en caisse'));
       await tester.tap(find.text('3. Vendre en caisse'));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('Ouvrez l\'onglet « Ventes »'), findsOneWidget);
+      expect(find.textContaining('Ouvrez l\'onglet « Vendre »'), findsOneWidget);
       expect(
         find.textContaining('de 0,05 à 1 kg par exemple'),
         findsOneWidget,

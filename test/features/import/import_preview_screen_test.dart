@@ -110,7 +110,7 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
       expect(find.textContaining('Prix de vente invalide'), findsOneWidget);
       // Ligne valide : prix, quantité, catégorie, DLC.
-      expect(find.textContaining('Ar 5000'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'5[\s\u202F]?000 Ar')), findsOneWidget);
       expect(find.textContaining('Épicerie'), findsOneWidget);
       expect(find.textContaining('DLC 15/03/2027'), findsOneWidget);
 

@@ -113,7 +113,7 @@ void main() {
 
       expect(find.text(product.name), findsOneWidget);
       expect(find.textContaining('Qté'), findsOneWidget);
-      expect(find.text('Coût Ar'), findsOneWidget);
+      expect(find.text('Coût (Ar)'), findsOneWidget);
     });
 
     testWidgets('valide une réception et réinitialise le brouillon', (

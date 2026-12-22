@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/widgets/money_text.dart';
 import '../../../core/app_strings.dart';
-import '../../../core/money.dart';
 import '../data/cash_journal_repository.dart';
 
 /// Écran du journal de caisse.
@@ -56,8 +56,7 @@ class CashJournalScreen extends ConsumerWidget {
       itemBuilder: (context, index) {
         final item = entries[index];
         final entry = item.entry;
-        final amount = Money.fromMinor(entry.amountSignedMinor.abs())!
-            .format('MGA');
+        final amount = formatMoneyAr(entry.amountSignedMinor.abs());
         final isIncoming = entry.amountSignedMinor >= 0;
 
         return ListTile(
@@ -77,7 +76,8 @@ class CashJournalScreen extends ConsumerWidget {
               color: isIncoming
                   ? Theme.of(context).colorScheme.primary
                   : Theme.of(context).colorScheme.error,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         );
