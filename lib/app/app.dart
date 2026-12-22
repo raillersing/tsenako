@@ -8,7 +8,7 @@ import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/pin_login/presentation/pin_login_screen.dart';
 import 'app_shell.dart';
 import 'providers.dart';
-import 'theme.dart';
+import 'theme/app_theme.dart';
 
 class TsenakoApp extends ConsumerWidget {
   const TsenakoApp({super.key});
