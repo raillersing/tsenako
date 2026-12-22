@@ -1,13 +1,13 @@
-import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/widgets/tsenako_widgets.dart';
 import '../../../core/app_strings.dart';
-import '../../../core/money.dart';
 import '../../../core/result.dart';
 import '../../../database/app_database.dart';
 import '../../catalog/presentation/barcode_scanner_screen.dart';
@@ -18,7 +18,71 @@ import '../data/sale_repository.dart';
 import '../domain/cart_model.dart';
 import 'payment_dialog.dart';
 
-/// Écran de vente / caisse avec panier.
+/// Convertit le statut réel de synchronisation en état visuel 3 niveaux.
+SyncBadgeState _toSyncBadgeState(LocalSyncStatus status) {
+  if (!status.configured) return SyncBadgeState.standalone;
+  if (status.pendingCount > 0 || !status.canSellOnline) {
+    return SyncBadgeState.pendingOffline;
+  }
+  return SyncBadgeState.synced;
+}
+
+/// Calcule la quantité maximale vendable pour un produit en tenant compte
+/// du stock disponible ET des `offlineQuotas` si la caisse est enrôlée hors ligne.
+Future<int> _getEffectiveStockScaled(
+  WidgetRef ref,
+  String productId,
+  LocalSyncStatus? syncStatus,
+) async {
+  final stockResult = await ref
+      .read(stockRepositoryProvider)
+      .getAvailableQuantity(productId);
+  final stock = stockResult.value ?? 0;
+
+  if (syncStatus != null &&
+      syncStatus.configured &&
+      !syncStatus.canSellOnline &&
+      syncStatus.canSellOffline) {
+    try {
+      final quotaRemaining = await ref
+          .read(registerSyncServiceProvider)
+          .getRemainingOfflineQuotaScaled(productId);
+      if (quotaRemaining != null) {
+        return math.min(stock, quotaRemaining);
+      }
+    } catch (_) {
+      // Conserve le stock physique si la table des quotas n'est pas lisible.
+    }
+  }
+  return stock;
+}
+
+/// Formate une quantité mesurée (kg, L…) à la française sans zéros inutiles.
+String _formatScaledStock(Product product, int stockScaled) {
+  if (product.quantityScale >= 1000) {
+    final qty = stockScaled / product.quantityScale;
+    final formatted = qty
+        .toStringAsFixed(qty.truncateToDouble() == qty ? 0 : 3)
+        .replaceAll(RegExp(r'0+$'), '')
+        .replaceAll(RegExp(r'\.$'), '')
+        .replaceAll('.', ',');
+    final unit = product.unit.trim().isEmpty ? 'u' : product.unit.trim();
+    return '$formatted $unit';
+  }
+  return '$stockScaled';
+}
+
+String _stockLabel(Product product, int? stockScaled) {
+  if (stockScaled == null) return 'En stock';
+  if (stockScaled <= 0) return 'Épuisé';
+  final formatted = _formatScaledStock(product, stockScaled);
+  if (product.minStockScaled > 0 && stockScaled <= product.minStockScaled) {
+    return 'Plus que $formatted';
+  }
+  return 'Stock : $formatted';
+}
+
+/// Écran de vente / caisse avec panier (Phase 4 : vitesse au comptoir).
 class SalesScreen extends ConsumerStatefulWidget {
   const SalesScreen({super.key});
 
@@ -28,6 +92,12 @@ class SalesScreen extends ConsumerStatefulWidget {
 
 class _SalesScreenState extends ConsumerState<SalesScreen> {
   final _searchController = TextEditingController();
+  List<Category> _categories = const [];
+  Map<String, int> _stockByProduct = const {};
+  LocalSyncStatus? _syncStatus;
+  String? _loadedStoreId;
+  String _lastProductsSignature = '';
+  bool _loadingMeta = false;
 
   @override
   void dispose() {
@@ -35,50 +105,293 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
     super.dispose();
   }
 
+  void _syncMetadataIfNeeded(
+    String? storeId,
+    List<Product> products,
+    LocalSyncStatus? syncStatus,
+  ) {
+    final sig =
+        '${storeId ?? ''}|${syncStatus?.configured}|${syncStatus?.canSellOnline}|${syncStatus?.pendingCount}|${products.map((p) => p.id).join(',')}';
+    if (sig == _lastProductsSignature || _loadingMeta) return;
+    _lastProductsSignature = sig;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadMetadata(storeId, products, syncStatus);
+    });
+  }
+
+  Future<void> _loadMetadata(
+    String? storeId,
+    List<Product> products,
+    LocalSyncStatus? syncStatus,
+  ) async {
+    _loadingMeta = true;
+    try {
+      LocalSyncStatus? effectiveSync = syncStatus;
+      if (effectiveSync == null) {
+        try {
+          effectiveSync = await ref
+              .read(registerSyncServiceProvider)
+              .getStatus();
+        } catch (_) {
+          effectiveSync = null;
+        }
+      }
+
+      List<Category> categories = _categories;
+      if (storeId != null && storeId.isNotEmpty && storeId != _loadedStoreId) {
+        try {
+          categories = await ref
+              .read(categoryRepositoryProvider)
+              .listActive(storeId);
+          _loadedStoreId = storeId;
+        } catch (_) {
+          categories = const [];
+        }
+      }
+
+      final stockMap = <String, int>{};
+      final offlineQuotaActive =
+          effectiveSync != null &&
+          effectiveSync.configured &&
+          !effectiveSync.canSellOnline &&
+          effectiveSync.canSellOffline;
+      for (final p in products) {
+        try {
+          final res = await ref
+              .read(stockRepositoryProvider)
+              .getAvailableQuantity(p.id);
+          var avail = res.value ?? 0;
+          if (offlineQuotaActive) {
+            final quota = await ref
+                .read(registerSyncServiceProvider)
+                .getRemainingOfflineQuotaScaled(p.id);
+            if (quota != null) {
+              avail = math.min(avail, quota);
+            }
+          }
+          stockMap[p.id] = avail;
+        } catch (_) {
+          stockMap[p.id] = 0;
+        }
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _syncStatus = effectiveSync;
+        _categories = categories;
+        _stockByProduct = stockMap;
+      });
+    } finally {
+      _loadingMeta = false;
+    }
+  }
+
+  Future<void> _refreshStockAndSync() async {
+    _lastProductsSignature = '';
+    ref.invalidate(syncStatusProvider);
+    final store = ref.read(currentStoreProvider).valueOrNull;
+    final products = ref.read(productsListControllerProvider).products;
+    await _loadMetadata(store?.id, products, null);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartControllerProvider);
     final productsState = ref.watch(productsListControllerProvider);
+    final storeId = ref.watch(currentStoreProvider).valueOrNull?.id;
+    final syncAsync = ref.watch(syncStatusProvider);
+    final syncStatus = syncAsync.valueOrNull ?? _syncStatus;
+
+    _syncMetadataIfNeeded(storeId, productsState.products, syncAsync.valueOrNull);
+
+    final badgeState = syncStatus != null
+        ? _toSyncBadgeState(syncStatus)
+        : SyncBadgeState.standalone;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.sellScreenTitle)),
-      body: Column(
-        children: [
-          _ScanSearchBar(
-            controller: _searchController,
-            onChanged: (query) => ref
-                .read(productsListControllerProvider.notifier)
-                .setQuery(query),
-            onScan: () => _openScanner(context, ref),
-          ),
-          Expanded(
-            child: Column(
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            Column(
               children: [
-                if (cartState.isEmpty && productsState.products.isNotEmpty)
-                  const _EmptyCartHint(),
+                // En-tête compact : titre + pastille synchro réelle 3 états.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    TSpace.screenPadding,
+                    TSpace.sm,
+                    TSpace.screenPadding,
+                    TSpace.sm,
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          AppStrings.sellScreenTitle,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SyncStatusPill(
+                        state: badgeState,
+                        pendingCount: syncStatus?.pendingCount ?? 0,
+                        compact: true,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Ligne recherche + bouton scanner carré 56×56 mango.
+                _ScanSearchBar(
+                  controller: _searchController,
+                  onChanged: (query) => ref
+                      .read(productsListControllerProvider.notifier)
+                      .setQuery(query),
+                  onClear: () {
+                    _searchController.clear();
+                    ref
+                        .read(productsListControllerProvider.notifier)
+                        .setQuery('');
+                  },
+                  onScan: () => _openScanner(context, ref),
+                ),
+
+                // Chips catégories horizontales (réelles uniquement).
+                if (_categories.isNotEmpty)
+                  SizedBox(
+                    height: 48,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: TSpace.screenPadding,
+                      ),
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                            label: const Text('Tout'),
+                            selected: productsState.selectedCategoryId == null,
+                            onSelected: (_) => ref
+                                .read(productsListControllerProvider.notifier)
+                                .setCategory(null),
+                          ),
+                        ),
+                        ..._categories.map(
+                          (cat) => Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: ChoiceChip(
+                              label: Text(cat.name),
+                              selected:
+                                  productsState.selectedCategoryId == cat.id,
+                              onSelected: (_) => ref
+                                  .read(productsListControllerProvider.notifier)
+                                  .setCategory(cat.id),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                if (_categories.isNotEmpty) const SizedBox(height: 6),
+
+                // Bandeau discret de quota hors ligne actif.
+                if (syncStatus != null &&
+                    syncStatus.configured &&
+                    !syncStatus.canSellOnline &&
+                    syncStatus.canSellOffline)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      TSpace.screenPadding,
+                      0,
+                      TSpace.screenPadding,
+                      8,
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDark ? TColors.nightSand : TColors.warnBg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.offline_pin_rounded,
+                            size: 16,
+                            color: isDark ? TColors.mango : TColors.mangoDark,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Mode hors ligne : ventes limitées aux quotas attribués.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? TColors.nightInk
+                                    : TColors.mangoDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // Grille produits 2 cols (<600 dp) / 3 cols (≥600 dp).
                 Expanded(
                   child: _ProductGrid(
                     state: productsState,
                     cartState: cartState,
+                    stockByProduct: _stockByProduct,
+                    bottomPadding: cartState.isEmpty ? 24 : 112,
                     onProductTap: (product) =>
                         _addProductToCart(context, ref, product),
                     onBrowseAll: () => _openCatalog(context, ref),
                     onScan: () => _openScanner(context, ref),
+                    onRetry: () =>
+                        ref.read(productsListControllerProvider.notifier).load(),
                   ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: cartState.isEmpty
-          ? null
-          : _CartSummary(
-              totalMinor: cartState.totalMinor,
-              itemCount: cartState.lines.length,
-              onPayPressed: () => _showPaymentDialog(context, ref, cartState),
-              onOpenCart: () => _showCartSheet(context, ref),
+
+            // Barre panier flottante `green900` avec animation d'entrée.
+            Positioned(
+              left: TSpace.md,
+              right: TSpace.md,
+              bottom: TSpace.md,
+              child: SafeArea(
+                top: false,
+                child: AnimatedSlide(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  offset: cartState.isEmpty
+                      ? const Offset(0, 1.4)
+                      : Offset.zero,
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 180),
+                    opacity: cartState.isEmpty ? 0 : 1,
+                    child: cartState.isEmpty
+                        ? const SizedBox.shrink()
+                        : _FloatingCartBar(
+                            totalMinor: cartState.totalMinor,
+                            itemCount: cartState.lines.length,
+                            onPayPressed: () =>
+                                _showPaymentDialog(context, ref, cartState),
+                            onOpenCart: () => _showCartSheet(context, ref),
+                          ),
+                  ),
+                ),
+              ),
             ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -117,19 +430,22 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
     Product product,
   ) async {
     final controller = ref.read(cartControllerProvider.notifier);
-    final stockResult = await ref
-        .read(stockRepositoryProvider)
-        .getAvailableQuantity(product.id);
-    final stock = stockResult.value ?? 0;
+    final syncStatus =
+        ref.read(syncStatusProvider).valueOrNull ?? _syncStatus;
+    final stock = await _getEffectiveStockScaled(ref, product.id, syncStatus);
+    final offlineQuotaActive =
+        syncStatus != null &&
+        syncStatus.configured &&
+        !syncStatus.canSellOnline &&
+        syncStatus.canSellOffline;
 
-    // Produit au poids / volume : le vendeur pèse d'abord (0,05 à 1 kg
-    // typiquement), on ne jette pas 1 unité entière dans le panier.
     if (product.quantityScale >= 1000) {
       if (!context.mounted) return;
       final scaled = await _promptMeasuredQuantity(
         context,
         product,
         initialScaled: null,
+        effectiveStockScaled: stock,
       );
       if (scaled == null || !context.mounted) return;
       final result = controller.addProduct(
@@ -138,14 +454,24 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
         stockScaled: stock,
       );
       if (result.error == CartError.outOfStock) {
-        _showMessage(context, AppStrings.cartOutOfStock);
+        _showMessage(
+          context,
+          offlineQuotaActive
+              ? AppStrings.cartOfflineQuotaExhausted
+              : '${AppStrings.cartOutOfStock} (plus que ${_formatScaledStock(product, stock)})',
+        );
       }
       return;
     }
 
     final result = controller.addProduct(product, stockScaled: stock);
     if (context.mounted && result.error == CartError.outOfStock) {
-      _showMessage(context, AppStrings.cartOutOfStock);
+      _showMessage(
+        context,
+        offlineQuotaActive
+            ? AppStrings.cartOfflineQuotaExhausted
+            : '${AppStrings.cartOutOfStock} (plus que ${_formatScaledStock(product, stock)})',
+      );
     }
   }
 
@@ -163,8 +489,11 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Feuille d'édition du panier : lignes avec steppers, ouverture pouce-first.
+  /// Feuille d'édition du panier : steppers ≥ 44 dp, suppression, total tabular.
   Future<void> _showCartSheet(BuildContext context, WidgetRef ref) {
+    final syncStatus =
+        ref.read(syncStatusProvider).valueOrNull ?? _syncStatus;
+
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -172,62 +501,89 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
       builder: (sheetContext) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.7,
+            maxHeight: MediaQuery.of(sheetContext).size.height * 0.78,
           ),
           child: Consumer(
             builder: (context, sheetRef, _) {
               final cart = sheetRef.watch(cartControllerProvider);
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final ink = isDark ? TColors.nightInk : TColors.ink;
+              final lineColor = isDark ? TColors.nightLine : TColors.line;
+
               if (cart.isEmpty) {
-                // Panier vidé depuis la feuille : on la referme automatiquement.
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (sheetContext.mounted) Navigator.of(sheetContext).pop();
                 });
               }
+
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.fromLTRB(
+                      TSpace.screenPadding,
+                      0,
+                      TSpace.md,
+                      TSpace.sm,
+                    ),
                     child: Row(
                       children: [
-                        Text(
-                          'Panier • ${cart.lines.length}',
-                          style: GoogleFonts.fraunces(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 20,
+                        Expanded(
+                          child: Text(
+                            'Panier • ${cart.lines.length}',
+                            style: Theme.of(context).textTheme.headlineSmall,
                           ),
                         ),
-                        const Spacer(),
                         TextButton(
                           onPressed: () => sheetRef
                               .read(cartControllerProvider.notifier)
                               .clear(),
+                          style: TextButton.styleFrom(
+                            foregroundColor: TColors.danger,
+                          ),
                           child: const Text('Vider'),
                         ),
                       ],
                     ),
                   ),
+                  Divider(height: 1, color: lineColor),
                   Flexible(
                     child: ListView.builder(
                       shrinkWrap: true,
-                      padding: const EdgeInsets.only(top: 4),
+                      padding: const EdgeInsets.symmetric(vertical: TSpace.sm),
                       itemCount: cart.lines.length,
-                      itemBuilder: (context, index) =>
-                          _CartLineTile(line: cart.lines[index], index: index),
+                      itemBuilder: (context, index) => _CartLineTile(
+                        line: cart.lines[index],
+                        index: index,
+                        syncStatus: syncStatus,
+                      ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(
+                      TSpace.screenPadding,
+                      TSpace.md,
+                      TSpace.screenPadding,
+                      TSpace.md,
+                    ),
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: lineColor)),
+                    ),
                     child: Row(
                       children: [
                         Text(
                           'À payer',
-                          style: Theme.of(sheetContext).textTheme.titleMedium,
+                          style: Theme.of(sheetContext)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                         const Spacer(),
-                        Text(
-                          Money.fromMinor(cart.totalMinor)!.format('MGA'),
-                          style: _priceStyle(size: 24),
+                        MoneyText(
+                          cart.totalMinor,
+                          size: 26,
+                          color: ink,
+                          useDisplayFont: true,
                         ),
                       ],
                     ),
@@ -329,8 +685,8 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
             : AppStrings.paymentSuccess;
         _showMessage(context, message);
         ref.read(cartControllerProvider.notifier).clear();
+        _refreshStockAndSync();
         if (syncConfigured) {
-          // Synchronisation automatique en arrière-plan sans erreur non gérée.
           ref
               .read(registerSyncServiceProvider)
               .syncNow()
@@ -365,13 +721,11 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
 }
 
 /// Feuille de saisie du poids / volume d'un produit mesuré.
-/// Renvoie la quantité en unités internes, ou null si annulée.
-/// Le stock est vérifié dans la feuille : l'erreur s'affiche sur place
-/// au lieu de disparaître derrière un snackbar.
 Future<int?> _promptMeasuredQuantity(
   BuildContext context,
   Product product, {
   required int? initialScaled,
+  int? effectiveStockScaled,
 }) {
   final unit = product.unit.trim().isEmpty ? 'u' : product.unit;
   return showModalBottomSheet<int>(
@@ -382,6 +736,7 @@ Future<int?> _promptMeasuredQuantity(
       product: product,
       unit: unit,
       initialScaled: initialScaled,
+      effectiveStockScaled: effectiveStockScaled,
     ),
   );
 }
@@ -396,179 +751,619 @@ class _ProductPickerScreen extends StatelessWidget {
   );
 }
 
-class _CartLineTile extends ConsumerWidget {
-  const _CartLineTile({required this.line, required this.index});
+class _ScanSearchBar extends StatelessWidget {
+  const _ScanSearchBar({
+    required this.controller,
+    required this.onChanged,
+    required this.onClear,
+    required this.onScan,
+  });
 
-  final CartLine line;
-  final int index;
-
-  /// Saisie exacte du poids / volume d'une ligne déjà au panier.
-  Future<void> _editLineQuantity(
-    BuildContext context,
-    WidgetRef ref,
-    Product product,
-  ) async {
-    final scaled = await _promptMeasuredQuantity(
-      context,
-      product,
-      initialScaled: line.quantityScaled,
-    );
-    if (scaled == null || !context.mounted) return;
-    final stockResult = await ref
-        .read(stockRepositoryProvider)
-        .getAvailableQuantity(product.id);
-    final stock = stockResult.value ?? 0;
-    final result = ref
-        .read(cartControllerProvider.notifier)
-        .setQuantity(index, scaled, stockScaled: stock);
-    if (context.mounted && result.error == CartError.outOfStock) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(AppStrings.cartOutOfStock)));
-    }
-  }
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+  final VoidCallback onScan;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final unitPrice = Money.fromMinor(line.unitPriceMinor)!.format('MGA');
-    final lineTotal = Money.fromMinor(line.lineTotalMinor)!.format('MGA');
-    final product = line.product;
-    final scale = product.quantityScale;
-    final quantity = line.quantityScaled / scale;
-    final quantityDisplay = quantity.toStringAsFixed(
-      quantity.truncateToDouble() == quantity ? 0 : 2,
-    );
-    // Produit au poids / volume : pas de 0,05 (50 unités internes) et
-    // quantité tapable — un client achète 0,05 à 1 kg, pas des kilos entiers.
-    final isMeasured = scale >= 1000;
-    final stepScaled = isMeasured ? scale ~/ 20 : null;
-    final stepLabel = isMeasured ? '0,05 ${product.unit}' : 'une unité';
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? TColors.nightCard : TColors.paper;
+    final line = isDark ? TColors.nightLine : TColors.line;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        TSpace.screenPadding,
+        0,
+        TSpace.screenPadding,
+        12,
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyLarge
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$unitPrice / ${product.unit}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 56,
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(TRadius.input),
+                border: Border.all(color: line),
+              ),
+              alignment: Alignment.center,
+              child: TextField(
+                controller: controller,
+                onChanged: onChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Rechercher un produit…',
+                  prefixIcon: Icon(Icons.search_rounded, color: inkSoft),
+                  suffixIcon: controller.text.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Effacer',
+                          icon: Icon(Icons.close_rounded, color: inkSoft),
+                          onPressed: onClear,
+                        )
+                      : null,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  filled: false,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                ),
               ),
             ),
-            _CartStepper(
-              icon: Icons.remove,
-              tooltip: 'Retirer $stepLabel',
-              onPressed: () => ref
-                  .read(cartControllerProvider.notifier)
-                  .decrementLine(index, stepScaled: stepScaled),
-            ),
-            SizedBox(
-              width: 48,
+          ),
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: 'Scanner un code-barre',
+            child: Material(
+              color: TColors.mango,
+              borderRadius: BorderRadius.circular(TRadius.input),
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: isMeasured
-                    ? () => _editLineQuantity(context, ref, product)
-                    : null,
-                child: Text(
-                  quantityDisplay,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    decoration: isMeasured ? TextDecoration.underline : null,
-                    decorationColor: Theme.of(context)
-                        .colorScheme
-                        .outlineVariant,
+                borderRadius: BorderRadius.circular(TRadius.input),
+                onTap: onScan,
+                child: const SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Icon(
+                    Icons.qr_code_scanner,
+                    size: 26,
+                    color: Colors.white,
                   ),
                 ),
               ),
             ),
-            _CartStepper(
-              icon: Icons.add,
-              solid: true,
-              tooltip: 'Ajouter $stepLabel',
-              onPressed: () async {
-                final stockResult = await ref
-                    .read(stockRepositoryProvider)
-                    .getAvailableQuantity(product.id);
-                final stock = stockResult.value ?? 0;
-                final result = ref
-                    .read(cartControllerProvider.notifier)
-                    .incrementLine(
-                      index,
-                      stepScaled: stepScaled,
-                      stockScaled: stock,
-                    );
-                if (context.mounted && result.error == CartError.outOfStock) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(AppStrings.cartOutOfStock)),
-                  );
-                }
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProductGrid extends StatelessWidget {
+  const _ProductGrid({
+    required this.state,
+    required this.cartState,
+    required this.stockByProduct,
+    required this.bottomPadding,
+    required this.onProductTap,
+    required this.onBrowseAll,
+    required this.onScan,
+    required this.onRetry,
+  });
+
+  final ProductsListState state;
+  final CartState cartState;
+  final Map<String, int> stockByProduct;
+  final double bottomPadding;
+  final ValueChanged<Product> onProductTap;
+  final VoidCallback onBrowseAll;
+  final VoidCallback onScan;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.loading && state.products.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state.error != null && state.products.isEmpty) {
+      return EmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Chargement impossible',
+        message: state.error!,
+        actionLabel: 'Réessayer',
+        onAction: onRetry,
+      );
+    }
+    if (state.products.isEmpty) {
+      final hasFilter =
+          state.query.isNotEmpty || state.selectedCategoryId != null;
+      return EmptyState(
+        icon: hasFilter ? Icons.search_off_rounded : Icons.storefront_rounded,
+        title: hasFilter ? 'Aucun résultat' : 'Aucun produit',
+        message: hasFilter
+            ? 'Aucun produit ne correspond à cette recherche.'
+            : 'Ajoutez vos produits depuis le catalogue ou scannez un code-barre.',
+        actionLabel: hasFilter ? null : 'Scanner un code-barre',
+        onAction: hasFilter ? null : onScan,
+      );
+    }
+
+    final showBrowseAll =
+        state.query.isEmpty && state.selectedCategoryId == null;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final extraHeight = math.max(0.0, textScale - 1.0) * 60.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final cols = constraints.maxWidth >= 600 ? 3 : 2;
+        final tileHeight = 188.0 + extraHeight;
+        return GridView.builder(
+          padding: EdgeInsets.fromLTRB(
+            TSpace.screenPadding,
+            4,
+            TSpace.screenPadding,
+            bottomPadding,
+          ),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: tileHeight,
+          ),
+          itemCount: state.products.length + (showBrowseAll ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (showBrowseAll && index == state.products.length) {
+              return _BrowseAllCard(onTap: onBrowseAll);
+            }
+            final product = state.products[index];
+            final quantityInCartScaled = cartState.lines
+                .firstWhere(
+                  (l) => l.product.id == product.id,
+                  orElse: () => CartLine(product: product, quantityScaled: 0),
+                )
+                .quantityScaled;
+            final isMeasured = product.quantityScale >= 1000;
+            final qtyDouble = quantityInCartScaled / product.quantityScale;
+            final cartQtyInt = isMeasured ? 0 : qtyDouble.round();
+            final cartQtyLabel = (isMeasured && quantityInCartScaled > 0)
+                ? qtyDouble.toStringAsFixed(
+                    qtyDouble.truncateToDouble() == qtyDouble ? 0 : 2,
+                  )
+                : null;
+
+            final availScaled = stockByProduct[product.id];
+            final isOutOfStock = availScaled != null && availScaled <= 0;
+            final isLowStock =
+                availScaled != null &&
+                availScaled > 0 &&
+                product.minStockScaled > 0 &&
+                availScaled <= product.minStockScaled;
+
+            return ProductTile(
+              name: product.name,
+              priceMinor: product.salePriceMinor,
+              stockLabel: _stockLabel(product, availScaled),
+              isOutOfStock: isOutOfStock,
+              isLowStock: isLowStock,
+              isWeightUnit: isMeasured,
+              imagePath: product.imageUrl,
+              cartQuantity: cartQtyInt,
+              cartQuantityLabel: cartQtyLabel,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onProductTap(product);
               },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _BrowseAllCard extends StatelessWidget {
+  const _BrowseAllCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: isDark ? TColors.nightSand : TColors.sand,
+      borderRadius: BorderRadius.circular(TRadius.card),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(TRadius.card),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(TRadius.card),
+            border: Border.all(
+              color: isDark ? TColors.nightLine : TColors.line,
             ),
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 92,
-              child: Text(
-                lineTotal,
-                textAlign: TextAlign.end,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          padding: const EdgeInsets.all(TSpace.md),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: isDark ? TColors.nightCard : TColors.paper,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.category_rounded,
+                  size: 24,
+                  color: isDark ? TColors.lime : TColors.green900,
                 ),
               ),
-            ),
-            SizedBox(
-              width: 44,
-              child: IconButton(
-                icon: const Icon(Icons.delete_outline),
-                tooltip: 'Retirer du panier',
-                onPressed: () =>
-                    ref.read(cartControllerProvider.notifier).removeLine(index),
+              const SizedBox(height: 10),
+              Text(
+                'Tout le\ncatalogue',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: isDark ? TColors.nightInk : TColors.green900,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
+/// Barre panier flottante `green900` (rayon 24, bouton mango « Encaisser → »).
+class _FloatingCartBar extends StatelessWidget {
+  const _FloatingCartBar({
+    required this.totalMinor,
+    required this.itemCount,
+    required this.onPayPressed,
+    required this.onOpenCart,
+  });
+
+  final int totalMinor;
+  final int itemCount;
+  final VoidCallback onPayPressed;
+  final VoidCallback onOpenCart;
+
+  @override
+  Widget build(BuildContext context) {
+    final articleText =
+        '$itemCount ${itemCount > 1 ? 'articles' : 'article'}';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: TColors.green900,
+        borderRadius: BorderRadius.circular(TRadius.card),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x330B3D2E),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(TRadius.card),
+          onTap: onOpenCart,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 12, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            articleText,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white70,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          const Icon(
+                            Icons.keyboard_arrow_up_rounded,
+                            size: 16,
+                            color: Colors.white70,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      MoneyText(
+                        totalMinor,
+                        size: 22,
+                        color: Colors.white,
+                        useDisplayFont: true,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                FilledButton(
+                  onPressed: onPayPressed,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: TColors.mango,
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(124, 52),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        AppStrings.cartPayButton,
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      SizedBox(width: 4),
+                      Icon(Icons.arrow_forward_rounded, size: 18),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CartLineTile extends ConsumerWidget {
+  const _CartLineTile({
+    required this.line,
+    required this.index,
+    required this.syncStatus,
+  });
+
+  final CartLine line;
+  final int index;
+  final LocalSyncStatus? syncStatus;
+
+  Future<void> _editLineQuantity(
+    BuildContext context,
+    WidgetRef ref,
+    Product product,
+  ) async {
+    final stock = await _getEffectiveStockScaled(ref, product.id, syncStatus);
+    if (!context.mounted) return;
+    final scaled = await _promptMeasuredQuantity(
+      context,
+      product,
+      initialScaled: line.quantityScaled,
+      effectiveStockScaled: stock,
+    );
+    if (scaled == null || !context.mounted) return;
+    final result = ref
+        .read(cartControllerProvider.notifier)
+        .setQuantity(index, scaled, stockScaled: stock);
+    if (context.mounted && result.error == CartError.outOfStock) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.cartOutOfStock)),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? TColors.nightCard : TColors.paper;
+    final lineColor = isDark ? TColors.nightLine : TColors.line;
+    final ink = isDark ? TColors.nightInk : TColors.ink;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
+
+    final product = line.product;
+    final scale = product.quantityScale;
+    final quantity = line.quantityScaled / scale;
+    final quantityDisplay = quantity.toStringAsFixed(
+      quantity.truncateToDouble() == quantity ? 0 : 2,
+    );
+    final isMeasured = scale >= 1000;
+    final stepScaled = isMeasured ? scale ~/ 20 : null;
+    final stepLabel = isMeasured ? '0,05 ${product.unit}' : 'une unité';
+
+    return Container(
+      margin: const EdgeInsets.symmetric(
+        horizontal: TSpace.screenPadding,
+        vertical: 5,
+      ),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: lineColor),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  product.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                    color: ink,
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 44,
+                height: 40,
+                child: IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 20),
+                  color: inkSoft,
+                  padding: EdgeInsets.zero,
+                  tooltip: 'Retirer du panier',
+                  onPressed: () => ref
+                      .read(cartControllerProvider.notifier)
+                      .removeLine(index),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${formatMoneyAr(line.unitPriceMinor)} / ${product.unit}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12.5, color: inkSoft),
+                ),
+              ),
+              _CartStepper(
+                icon: Icons.remove,
+                tooltip: 'Retirer $stepLabel',
+                onPressed: () => ref
+                    .read(cartControllerProvider.notifier)
+                    .decrementLine(index, stepScaled: stepScaled),
+              ),
+              SizedBox(
+                width: 38,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: isMeasured
+                      ? () => _editLineQuantity(context, ref, product)
+                      : null,
+                  child: Text(
+                    quantityDisplay,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      decoration: isMeasured ? TextDecoration.underline : null,
+                      decorationColor: lineColor,
+                    ),
+                  ),
+                ),
+              ),
+              _CartStepper(
+                icon: Icons.add,
+                solid: true,
+                tooltip: 'Ajouter $stepLabel',
+                onPressed: () async {
+                  final stock = await _getEffectiveStockScaled(
+                    ref,
+                    product.id,
+                    syncStatus,
+                  );
+                  final result = ref
+                      .read(cartControllerProvider.notifier)
+                      .incrementLine(
+                        index,
+                        stepScaled: stepScaled,
+                        stockScaled: stock,
+                      );
+                  if (context.mounted && result.error == CartError.outOfStock) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          '${AppStrings.cartOutOfStock} (plus que ${_formatScaledStock(product, stock)})',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SizedBox(width: 6),
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: MoneyText(
+                  line.lineTotalMinor,
+                  size: 15.5,
+                  color: ink,
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Stepper circulaire ≥ 44 dp.
+class _CartStepper extends StatelessWidget {
+  const _CartStepper({
+    required this.icon,
+    required this.tooltip,
+    this.solid = false,
+    this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool solid;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final solidBg = isDark ? TColors.lime : TColors.green900;
+    final solidFg = isDark ? TColors.green900 : Colors.white;
+    final outlineBg = isDark ? TColors.nightSand : TColors.sand;
+    final outlineFg = isDark ? TColors.nightInk : TColors.ink;
+
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      padding: const EdgeInsets.all(2),
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      icon: Container(
+        width: 36,
+        height: 36,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: solid ? solidBg : outlineBg,
+        ),
+        child: Icon(icon, size: 19, color: solid ? solidFg : outlineFg),
+      ),
+    );
+  }
+}
+
 /// Feuille de saisie du poids / volume pour un produit mesuré (scale ≥ 1000).
-/// Clavier numérique, raccourcis usuels du commerce de détail
-/// (50 g → 1 kg), prix total recalculé en direct, stock vérifié sur place.
 class _MeasuredQuantitySheet extends ConsumerStatefulWidget {
   const _MeasuredQuantitySheet({
     required this.product,
     required this.unit,
     required this.initialScaled,
+    this.effectiveStockScaled,
   });
 
   final Product product;
   final String unit;
-
-  /// Quantité pré-remplie en unités internes (édition d'une ligne panier),
-  /// ou null pour une première saisie.
   final int? initialScaled;
+  final int? effectiveStockScaled;
 
   @override
   ConsumerState<_MeasuredQuantitySheet> createState() =>
@@ -583,17 +1378,19 @@ class _MeasuredQuantitySheetState
         : _formatQuantity(widget.initialScaled! / widget.product.quantityScale),
   );
   String? _error;
-  int? _stockScaled;
+  late int? _stockScaled = widget.effectiveStockScaled;
 
   @override
   void initState() {
     super.initState();
-    Future(() async {
-      final result = await ref
-          .read(stockRepositoryProvider)
-          .getAvailableQuantity(widget.product.id);
-      if (mounted) setState(() => _stockScaled = result.value ?? 0);
-    });
+    if (_stockScaled == null) {
+      Future(() async {
+        final result = await ref
+            .read(stockRepositoryProvider)
+            .getAvailableQuantity(widget.product.id);
+        if (mounted) setState(() => _stockScaled = result.value ?? 0);
+      });
+    }
   }
 
   @override
@@ -602,7 +1399,6 @@ class _MeasuredQuantitySheetState
     super.dispose();
   }
 
-  /// Affichage à la française : virgule décimale.
   static String _formatQuantity(double quantity) {
     final text = quantity.toStringAsFixed(
       quantity.truncateToDouble() == quantity ? 0 : 3,
@@ -617,8 +1413,6 @@ class _MeasuredQuantitySheetState
     return (value * widget.product.quantityScale).round();
   }
 
-  /// Libellés des raccourcis selon l'unité : grammes pour le kg,
-  /// millilitres pour le litre, sinon la fraction brute.
   List<(String, double)> get _quickAmounts {
     switch (widget.unit.toLowerCase()) {
       case 'kg':
@@ -675,7 +1469,9 @@ class _MeasuredQuantitySheetState
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = isDark ? TColors.nightInk : TColors.ink;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
     final scaled = _scaled;
     final totalMinor = scaled <= 0
         ? null
@@ -688,10 +1484,10 @@ class _MeasuredQuantitySheetState
     return SafeArea(
       child: Padding(
         padding: EdgeInsets.only(
-          left: 16,
-          right: 16,
+          left: TSpace.screenPadding,
+          right: TSpace.screenPadding,
           top: 4,
-          bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+          bottom: MediaQuery.of(context).viewInsets.bottom + TSpace.md,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -699,16 +1495,14 @@ class _MeasuredQuantitySheetState
           children: [
             Text(
               widget.product.name,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 2),
             Text(
               'Quantité vendue en ${widget.unit} • $stockText',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: scheme.onSurfaceVariant),
+              style: TextStyle(fontSize: 13, color: inkSoft),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextField(
               controller: _controller,
               autofocus: widget.initialScaled == null,
@@ -716,7 +1510,6 @@ class _MeasuredQuantitySheetState
                 decimal: true,
               ),
               inputFormatters: [
-                // Chiffres et un seul séparateur (virgule ou point).
                 TextInputFormatter.withFunction((oldValue, newValue) {
                   final text = newValue.text.replaceAll(',', '.');
                   final parts = text.split('.');
@@ -736,14 +1529,11 @@ class _MeasuredQuantitySheetState
                 labelText: 'Quantité en ${widget.unit}',
                 hintText: 'Ex : 0,25',
                 suffixText: widget.unit,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
               ),
               onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -757,591 +1547,40 @@ class _MeasuredQuantitySheetState
                   .toList(),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: TextStyle(color: scheme.error)),
+              const SizedBox(height: 10),
+              Text(
+                _error!,
+                style: const TextStyle(
+                  color: TColors.danger,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
             const SizedBox(height: 14),
             if (totalMinor != null)
               Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'Total : ${Money.fromMinor(totalMinor)!.format('MGA')}',
-                  style: _priceStyle(size: 20),
+                  'Total : ${formatMoneyAr(totalMinor)}',
+                  style: TextStyle(
+                    fontFamily: TFonts.display,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: ink,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             FilledButton(
               onPressed: _submit,
               style: FilledButton.styleFrom(
-                backgroundColor: _ink(context),
-                foregroundColor: scheme.surface,
-                padding: const EdgeInsets.all(14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+                backgroundColor: TColors.green900,
+                foregroundColor: Colors.white,
+                minimumSize: const Size.fromHeight(56),
               ),
               child: const Text('Ajouter au panier'),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Stepper de panier façon prototype : chip circulaire 44dp, bord encre
-/// pour « − », encre pleine pour « + ». Cible tactile conforme.
-class _CartStepper extends StatelessWidget {
-  const _CartStepper({
-    required this.icon,
-    required this.tooltip,
-    this.solid = false,
-    this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final bool solid;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final ink = _ink(context);
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      padding: const EdgeInsets.all(2),
-      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-      icon: Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: solid ? ink : scheme.surface,
-          border: solid ? null : Border.all(color: scheme.outlineVariant),
-        ),
-        child: Icon(
-          icon,
-          size: 20,
-          color: solid ? scheme.surface : scheme.onSurface,
-        ),
-      ),
-    );
-  }
-}
-
-/// Encre du design system : noir bleuté en mode clair, blanc en mode sombre.
-Color _ink(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.light
-    ? const Color(0xFF0A0F1E)
-    : Theme.of(context).colorScheme.onSurface;
-
-/// Prix « éditorial » du prototype : Fraunces extra-gras, chiffres tabulaires.
-TextStyle _priceStyle({double size = 15}) => GoogleFonts.fraunces(
-  fontWeight: FontWeight.w900,
-  fontSize: size,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
-
-/// Barre de scan du prototype : bordure encre 1.5px + ombre pleine 4px,
-/// pastille scanner encre à l'intérieur, focus d'accueil permanent.
-class _ScanSearchBar extends StatelessWidget {
-  const _ScanSearchBar({
-    required this.controller,
-    required this.onChanged,
-    required this.onScan,
-  });
-
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
-  final VoidCallback onScan;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final ink = _ink(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ink, width: 1.5),
-          boxShadow: [
-            BoxShadow(color: ink, offset: const Offset(0, 4), blurRadius: 0),
-          ],
-        ),
-        padding: const EdgeInsets.fromLTRB(14, 4, 6, 4),
-        child: Row(
-          children: [
-            Icon(Icons.my_location, size: 18, color: scheme.onSurfaceVariant),
-            const SizedBox(width: 10),
-            Expanded(
-              child: TextField(
-                controller: controller,
-                onChanged: onChanged,
-                textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  isDense: true,
-                  hintText: 'Rechercher un produit…',
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Semantics(
-              button: true,
-              label: 'Scanner un code-barre',
-              child: Material(
-                color: ink,
-                borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: onScan,
-                  child: SizedBox.square(
-                    dimension: 44,
-                    child: Icon(
-                      Icons.qr_code_scanner,
-                      size: 20,
-                      color: scheme.surface,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Grille 2 colonnes tap-to-add, avec états chargement / erreur / vide.
-class _ProductGrid extends StatelessWidget {
-  const _ProductGrid({
-    required this.state,
-    required this.cartState,
-    required this.onProductTap,
-    required this.onBrowseAll,
-    required this.onScan,
-  });
-
-  final ProductsListState state;
-  final CartState cartState;
-  final ValueChanged<Product> onProductTap;
-  final VoidCallback onBrowseAll;
-  final VoidCallback onScan;
-
-  @override
-  Widget build(BuildContext context) {
-    if (state.loading && state.products.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (state.error != null && state.products.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off_outlined, size: 40),
-              const SizedBox(height: 12),
-              Text(state.error!),
-              const SizedBox(height: 12),
-              FilledButton.tonal(
-                onPressed: onBrowseAll,
-                child: const Text('Réessayer'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (state.products.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                state.query.isEmpty
-                    ? Icons.storefront_outlined
-                    : Icons.search_off,
-                size: 48,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                state.query.isEmpty
-                    ? 'Aucun produit au catalogue.\nCréez vos produits depuis le catalogue.'
-                    : 'Aucun produit ne correspond à « ${state.query} ».',
-                textAlign: TextAlign.center,
-              ),
-              if (state.query.isEmpty) ...[
-                const SizedBox(height: 16),
-                FilledButton.tonal(
-                  onPressed: onScan,
-                  child: const Text('Scanner un code-barre'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: onBrowseAll,
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Ouvrir le catalogue'),
-                ),
-              ],
-            ],
-          ),
-        ),
-      );
-    }
-
-    final showBrowseAll =
-        state.query.isEmpty && state.selectedCategoryId == null;
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 200,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.92,
-      ),
-      itemCount: state.products.length + (showBrowseAll ? 1 : 0),
-      itemBuilder: (context, index) {
-        if (showBrowseAll && index == state.products.length) {
-          return _BrowseAllCard(onTap: onBrowseAll);
-        }
-        final product = state.products[index];
-        final quantityInCart = cartState.lines
-            .firstWhere(
-              (l) => l.product.id == product.id,
-              orElse: () => CartLine(product: product, quantityScaled: 0),
-            )
-            .quantityScaled;
-        return _ProductQuickCard(
-          product: product,
-          quantityInCartScaled: quantityInCart,
-          onTap: () => onProductTap(product),
-        );
-      },
-    );
-  }
-}
-
-/// Carte produit rapide, langage « editorial bento » du prototype :
-/// slot image sur fond lime, nom gras, prix en Fraunces 900, badge pill.
-class _ProductQuickCard extends StatelessWidget {
-  const _ProductQuickCard({
-    required this.product,
-    required this.quantityInCartScaled,
-    required this.onTap,
-  });
-
-  final Product product;
-  final int quantityInCartScaled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final price = Money.fromMinor(product.salePriceMinor)!.format('MGA');
-    final quantityInCart = quantityInCartScaled / product.quantityScale;
-    final badge = quantityInCartScaled > 0
-        ? quantityInCart.toStringAsFixed(
-            quantityInCart.truncateToDouble() == quantityInCart ? 0 : 2,
-          )
-        : null;
-
-    return Semantics(
-      button: true,
-      label:
-          '${product.name}, $price${badge != null ? ', $badge au panier' : ''}',
-      child: Material(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-            ),
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _ProductThumb(product: product, badge: badge),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  product.name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(fontWeight: FontWeight.w700, height: 1.15),
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        price,
-                        style: _priceStyle(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      Icons.add_circle,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Slot image d'une carte : photo locale si elle existe, sinon tuile lime
-/// avec la première lettre du produit (comme le prototype).
-class _ProductThumb extends StatelessWidget {
-  const _ProductThumb({required this.product, this.badge});
-
-  final Product product;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final path = product.imageUrl;
-    final badgeLetter = product.name.isNotEmpty
-        ? product.name.substring(0, 1).toUpperCase()
-        : '?';
-
-    Widget placeholder = Center(
-      child: Text(
-        badgeLetter,
-        style: GoogleFonts.fraunces(
-          fontWeight: FontWeight.w900,
-          fontSize: 26,
-          color: const Color(0xFF0B6B4D),
-        ),
-      ),
-    );
-
-    final Widget thumb;
-    if (path == null || path.isEmpty) {
-      thumb = placeholder;
-    } else {
-      thumb = Image.file(
-        File(path),
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => placeholder,
-      );
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: ColoredBox(color: const Color(0xFFEAF7EF), child: thumb),
-        ),
-        if (badge != null)
-          Positioned(
-            top: 6,
-            right: 6,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: scheme.primary,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                badge!,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: scheme.onPrimary,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Dernière tuile de la grille : accès au catalogue complet.
-class _BrowseAllCard extends StatelessWidget {
-  const _BrowseAllCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      color: Theme.of(context).colorScheme.surfaceContainerLowest,
-      child: InkWell(
-        onTap: onTap,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.category_outlined,
-                size: 32,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Tout le\ncatalogue',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CartSummary extends StatelessWidget {
-  const _CartSummary({
-    required this.totalMinor,
-    required this.itemCount,
-    required this.onPayPressed,
-    required this.onOpenCart,
-  });
-
-  final int totalMinor;
-  final int itemCount;
-  final VoidCallback onPayPressed;
-  final VoidCallback onOpenCart;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = Money.fromMinor(totalMinor)!.format('MGA');
-    final scheme = Theme.of(context).colorScheme;
-    final ink = _ink(context);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Material(
-              color: scheme.surface,
-              borderRadius: BorderRadius.circular(16),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: onOpenCart,
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: scheme.outlineVariant),
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 10,
-                    horizontal: 14,
-                  ),
-                  child: Row(
-                    children: [
-                      Text(
-                        '$itemCount ${itemCount > 1 ? 'articles' : 'article'}',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: scheme.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(
-                        Icons.keyboard_arrow_up,
-                        size: 20,
-                        color: scheme.primary,
-                      ),
-                      const Spacer(),
-                      Text(
-                        AppStrings.cartTotalLabel,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(total, style: _priceStyle(size: 22)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 56,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: ink,
-                  foregroundColor: scheme.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: onPayPressed,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(AppStrings.cartPayButton),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.arrow_forward, size: 18),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// État vide du panier, boîte en pointillés du prototype.
-class _EmptyCartHint extends StatelessWidget {
-  const _EmptyCartHint();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-        child: Text(
-          'Panier vide — tape un produit',
-          style: Theme.of(context).textTheme.bodySmall
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ),
     );

@@ -38,6 +38,7 @@ class ProductTile extends StatefulWidget {
     required this.isOutOfStock,
     this.imagePath,
     this.cartQuantity = 0,
+    this.cartQuantityLabel,
     this.isLowStock = false,
     this.isWeightUnit = false,
     this.onTap,
@@ -50,6 +51,9 @@ class ProductTile extends StatefulWidget {
   final bool isOutOfStock;
   final String? imagePath;
   final int cartQuantity;
+
+  /// Libellé optionnel pour le badge panier (ex. `0.25` pour un produit au poids).
+  final String? cartQuantityLabel;
   final bool isLowStock;
   final bool isWeightUnit;
   final VoidCallback? onTap;
@@ -75,7 +79,9 @@ class _ProductTileState extends State<ProductTile> {
     final line = isDark ? TColors.nightLine : TColors.line;
     final ink = isDark ? TColors.nightInk : TColors.ink;
     final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
-    final hasCartQty = widget.cartQuantity > 0;
+    final badgeLabel = widget.cartQuantityLabel ?? '${widget.cartQuantity}';
+    final hasCartQty =
+        widget.cartQuantity > 0 || (widget.cartQuantityLabel?.isNotEmpty ?? false);
 
     final tile = AnimatedScale(
       scale: (_pressed && !disableAnim) ? 0.97 : 1.0,
@@ -125,7 +131,7 @@ class _ProductTileState extends State<ProductTile> {
                             borderRadius: BorderRadius.circular(TRadius.chip),
                           ),
                           child: Text(
-                            '${widget.cartQuantity}',
+                            badgeLabel,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,

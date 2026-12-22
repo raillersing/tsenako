@@ -19,18 +19,22 @@ class ProductsListState {
   final String query;
   final String? selectedCategoryId;
 
+  static const _unset = Object();
+
   ProductsListState copyWith({
     List<Product>? products,
     bool? loading,
     String? error,
     String? query,
-    String? selectedCategoryId,
+    Object? selectedCategoryId = _unset,
   }) => ProductsListState(
     products: products ?? this.products,
     loading: loading ?? this.loading,
     error: error,
     query: query ?? this.query,
-    selectedCategoryId: selectedCategoryId ?? this.selectedCategoryId,
+    selectedCategoryId: identical(selectedCategoryId, _unset)
+        ? this.selectedCategoryId
+        : selectedCategoryId as String?,
   );
 }
 

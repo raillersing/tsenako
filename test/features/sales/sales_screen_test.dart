@@ -291,7 +291,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.textContaining('Total :'), findsOneWidget);
-      expect(find.textContaining(RegExp('Ar 1.?250')), findsOneWidget);
+      expect(find.textContaining(RegExp('1.?250 Ar')), findsOneWidget);
 
       await tester.tap(find.text('Ajouter au panier'));
       await tester.pumpAndSettle();
