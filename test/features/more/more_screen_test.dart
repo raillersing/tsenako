@@ -47,6 +47,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Plus'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Thème'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Thème'), findsOneWidget);
       expect(find.text('Système'), findsOneWidget);
     });
@@ -56,6 +62,12 @@ void main() {
       await tester.pumpWidget(wrap(const MoreScreen()));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Système'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Système'));
       await tester.pumpAndSettle();
 

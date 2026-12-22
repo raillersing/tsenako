@@ -59,6 +59,11 @@ final registerSyncServiceProvider = Provider<RegisterSyncService>((ref) {
   return RegisterSyncService(ref.watch(databaseProvider));
 });
 
+/// État réel de la file de synchronisation locale (3 états pour SyncStatusPill).
+final syncStatusProvider = FutureProvider.autoDispose<LocalSyncStatus>((ref) {
+  return ref.watch(registerSyncServiceProvider).getStatus();
+});
+
 /// Repository des réceptions de stock.
 final stockReceiptRepositoryProvider = Provider<StockReceiptRepository>((ref) {
   return StockReceiptRepository(ref.watch(databaseProvider));
