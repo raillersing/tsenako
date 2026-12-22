@@ -88,7 +88,7 @@ class KpiCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: deltaPositive
                     ? (isDark ? TColors.nightSand : TColors.okBg)
-                    : (isDark ? const Color(0xFF421916) : TColors.dangerBg),
+                    : (isDark ? TColors.nightDangerBg : TColors.dangerBg),
                 borderRadius: BorderRadius.circular(TRadius.chip),
               ),
               child: Text(

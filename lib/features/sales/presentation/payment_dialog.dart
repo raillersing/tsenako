@@ -32,6 +32,37 @@ class PaymentDialog extends StatefulWidget {
   State<PaymentDialog> createState() => _PaymentDialogState();
 }
 
+/// Formate les chiffres entiers avec séparateur de milliers (espace fine `\u202F`).
+class _ThousandsSeparatorFormatter extends TextInputFormatter {
+  const _ThousandsSeparatorFormatter();
+
+  static String formatDigits(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return '';
+    final normalized = digits.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    final buffer = StringBuffer();
+    for (var i = 0; i < normalized.length; i++) {
+      if (i > 0 && (normalized.length - i) % 3 == 0) {
+        buffer.write('\u202F');
+      }
+      buffer.write(normalized[i]);
+    }
+    return buffer.toString();
+  }
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final formatted = formatDigits(newValue.text);
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+}
+
 class _PaymentDialogState extends State<PaymentDialog> {
   static const _quickBills = <int>[5000, 10000, 20000];
 
@@ -54,7 +85,10 @@ class _PaymentDialogState extends State<PaymentDialog> {
   }
 
   int? get _parsedAmount {
-    final cleaned = _amountController.text.replaceAll(RegExp(r'\s+'), '');
+    final cleaned = _amountController.text.replaceAll(
+      RegExp(r'[\s\u00A0\u202F]+'),
+      '',
+    );
     return int.tryParse(cleaned);
   }
 
@@ -67,7 +101,11 @@ class _PaymentDialogState extends State<PaymentDialog> {
 
   void _setAmount(int amountMinor) {
     setState(() {
-      _amountController.text = amountMinor.toString();
+      final formatted = formatMoneyAr(amountMinor, showCurrency: false);
+      _amountController.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
       _error = null;
     });
   }
@@ -177,8 +215,8 @@ class _PaymentDialogState extends State<PaymentDialog> {
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                         keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
+                        inputFormatters: const [
+                          _ThousandsSeparatorFormatter(),
                         ],
                         autofocus: true,
                         onChanged: (_) => setState(() => _error = null),
@@ -358,8 +396,8 @@ class _ChangeBanner extends StatelessWidget {
     final Widget value;
 
     if (isShortage) {
-      bg = isDark ? const Color(0xFF421916) : TColors.dangerBg;
-      labelColor = isDark ? const Color(0xFFFFB4AB) : TColors.danger;
+      bg = isDark ? TColors.nightDangerBg : TColors.dangerBg;
+      labelColor = isDark ? TColors.nightDanger : TColors.danger;
       label = 'Il manque';
       value = Text(
         formatMoneyAr(delta!.abs()),

@@ -260,7 +260,7 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                 // Chips catégories horizontales (réelles uniquement).
                 if (_categories.isNotEmpty)
                   SizedBox(
-                    height: 48,
+                    height: 44,
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(
@@ -294,7 +294,7 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                     ),
                   ),
 
-                if (_categories.isNotEmpty) const SizedBox(height: 6),
+                if (_categories.isNotEmpty) const SizedBox(height: 4),
 
                 // Bandeau discret de quota hors ligne actif.
                 if (syncStatus != null &&
@@ -562,28 +562,67 @@ class _SalesScreenState extends ConsumerState<SalesScreen> {
                   Container(
                     padding: const EdgeInsets.fromLTRB(
                       TSpace.screenPadding,
-                      TSpace.md,
+                      12,
                       TSpace.screenPadding,
                       TSpace.md,
                     ),
                     decoration: BoxDecoration(
+                      color: isDark ? TColors.nightCard : TColors.paper,
                       border: Border(top: BorderSide(color: lineColor)),
                     ),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'À payer',
-                          style: Theme.of(sheetContext)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                        Row(
+                          children: [
+                            Text(
+                              'À payer',
+                              style: Theme.of(sheetContext)
+                                  .textTheme
+                                  .titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            const Spacer(),
+                            MoneyText(
+                              cart.totalMinor,
+                              size: 26,
+                              color: ink,
+                              useDisplayFont: true,
+                            ),
+                          ],
                         ),
-                        const Spacer(),
-                        MoneyText(
-                          cart.totalMinor,
-                          size: 26,
-                          color: ink,
-                          useDisplayFont: true,
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: cart.isEmpty
+                              ? null
+                              : () {
+                                  Navigator.of(sheetContext).pop();
+                                  _showPaymentDialog(context, ref, cart);
+                                },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: TColors.mango,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(56),
+                            shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(TRadius.button),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                AppStrings.cartPayButton,
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(Icons.arrow_forward_rounded, size: 20),
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -776,7 +815,7 @@ class _ScanSearchBar extends StatelessWidget {
         TSpace.screenPadding,
         0,
         TSpace.screenPadding,
-        12,
+        8,
       ),
       child: Row(
         children: [
@@ -897,7 +936,7 @@ class _ProductGrid extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final cols = constraints.maxWidth >= 600 ? 3 : 2;
-        final tileHeight = 188.0 + extraHeight;
+        final tileHeight = 142.0 + extraHeight;
         return GridView.builder(
           padding: EdgeInsets.fromLTRB(
             TSpace.screenPadding,
@@ -907,8 +946,8 @@ class _ProductGrid extends StatelessWidget {
           ),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: cols,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 10,
             mainAxisExtent: tileHeight,
           ),
           itemCount: state.products.length + (showBrowseAll ? 1 : 0),
@@ -1041,13 +1080,7 @@ class _FloatingCartBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: TColors.green900,
         borderRadius: BorderRadius.circular(TRadius.card),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x330B3D2E),
-            blurRadius: 24,
-            offset: Offset(0, 10),
-          ),
-        ],
+        boxShadow: const [TShadow.floating],
       ),
       child: Material(
         color: Colors.transparent,

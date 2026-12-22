@@ -25,13 +25,13 @@ class StockBadge extends StatelessWidget {
 
     final (Color bg, Color fg, String label) = switch (quantity) {
       <= 0 => (
-        isDark ? const Color(0xFF421916) : TColors.dangerBg,
-        isDark ? const Color(0xFFFFB4AB) : TColors.danger,
+        isDark ? TColors.nightDangerBg : TColors.dangerBg,
+        isDark ? TColors.nightDanger : TColors.danger,
         'Épuisé',
       ),
       _ when threshold > 0 && quantity <= threshold => (
-        isDark ? const Color(0xFF3E2410) : TColors.warnBg,
-        isDark ? const Color(0xFFFFC194) : TColors.mangoDark,
+        isDark ? TColors.nightWarnBg : TColors.warnBg,
+        isDark ? TColors.nightWarn : TColors.mangoDark,
         'Plus que $quantity$unitSuffix',
       ),
       _ => (
@@ -78,14 +78,14 @@ class ExpiryBadge extends StatelessWidget {
 
     final (Color bg, Color fg, String label) = daysLeft <= 0
         ? (
-            isDark ? const Color(0xFF421916) : TColors.dangerBg,
-            isDark ? const Color(0xFFFFB4AB) : TColors.danger,
+            isDark ? TColors.nightDangerBg : TColors.dangerBg,
+            isDark ? TColors.nightDanger : TColors.danger,
             daysLeft < 0 ? 'Expiré' : 'Expire aujourd\'hui',
           )
         : daysLeft <= 3
             ? (
-                isDark ? const Color(0xFF3E2410) : TColors.warnBg,
-                isDark ? const Color(0xFFFFC194) : TColors.mangoDark,
+                isDark ? TColors.nightWarnBg : TColors.warnBg,
+                isDark ? TColors.nightWarn : TColors.mangoDark,
                 'Expire dans $daysLeft j',
               )
             : (
@@ -164,9 +164,9 @@ class SyncStatusPill extends StatelessWidget {
             compact ? 'Synchro OK' : 'Reliée • synchro OK',
           ),
           SyncBadgeState.pendingOffline => (
-            isDark ? const Color(0xFF3E2410) : TColors.warnBg,
+            isDark ? TColors.nightWarnBg : TColors.warnBg,
             TColors.mango,
-            isDark ? const Color(0xFFFFC194) : TColors.mangoDark,
+            isDark ? TColors.nightWarn : TColors.mangoDark,
             Icons.cloud_off_rounded,
             compact
                 ? '$pendingCount en attente'

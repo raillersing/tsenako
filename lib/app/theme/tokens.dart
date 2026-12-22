@@ -31,7 +31,27 @@ abstract final class TColors {
   static const nightInkSoft = Color(0xFFA9B9B0);
   static const nightLine = Color(0xFF1F4A3C);
   static const nightSand = Color(0xFF193E33);
+  static const nightDangerBg = Color(0xFF421916);
+  static const nightDanger = Color(0xFFFFB4AB);
+  static const nightWarnBg = Color(0xFF3E2410);
+  static const nightWarn = Color(0xFFFFC194);
 }
+
+/// Palette de couleurs proposée pour les catégories du catalogue.
+const Map<String, Color> kCategoryPalette = {
+  '#EF4444': Color(0xFFEF4444),
+  '#F97316': Color(0xFFF97316),
+  '#EAB308': Color(0xFFEAB308),
+  '#84CC16': Color(0xFF84CC16),
+  '#16A34A': Color(0xFF16A34A),
+  '#14B8A6': Color(0xFF14B8A6),
+  '#0EA5E9': Color(0xFF0EA5E9),
+  '#3B82F6': Color(0xFF3B82F6),
+  '#8B5CF6': Color(0xFF8B5CF6),
+  '#EC4899': Color(0xFFEC4899),
+  '#8D6E63': Color(0xFF8D6E63),
+  '#64748B': Color(0xFF64748B),
+};
 
 abstract final class TRadius {
   static const card = 24.0;
@@ -56,6 +76,11 @@ abstract final class TShadow {
     color: Color(0x140B3D2E),
     blurRadius: 24,
     offset: Offset(0, 8),
+  );
+  static const floating = BoxShadow(
+    color: Color(0x330B3D2E),
+    blurRadius: 24,
+    offset: Offset(0, 10),
   );
 }
 

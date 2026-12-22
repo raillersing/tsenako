@@ -184,7 +184,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: 'Alertes',
                 icon: Icons.notifications_active_rounded,
                 iconBg: summary.activeAlertsCount > 0
-                    ? (isDark ? const Color(0xFF3E2410) : TColors.warnBg)
+                    ? (isDark ? TColors.nightWarnBg : TColors.warnBg)
                     : (isDark ? TColors.nightSand : TColors.okBg),
                 iconColor: summary.activeAlertsCount > 0
                     ? (isDark ? TColors.mango : TColors.mangoDark)
@@ -326,7 +326,7 @@ class _HeroRevenueCard extends StatelessWidget {
                       summary.todayGrossProfit,
                       size: 13.5,
                       color: summary.todayGrossProfit < 0
-                          ? const Color(0xFFFFB4AB)
+                          ? TColors.nightDanger
                           : TColors.lime,
                     ),
                   ],

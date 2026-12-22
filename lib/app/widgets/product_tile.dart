@@ -102,11 +102,11 @@ class _ProductTileState extends State<ProductTile> {
             ),
             boxShadow: isDark ? null : const [TShadow.card],
           ),
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Zone photo / monogramme (même hauteur, même rayon).
+              // Zone photo / monogramme compacte (réduite d'~1/3 pour 8 produits visibles).
               Stack(
                 children: [
                   _ProductMedia(
@@ -116,15 +116,15 @@ class _ProductTileState extends State<ProductTile> {
                   ),
                   if (hasCartQty)
                     Positioned(
-                      top: 6,
-                      right: 6,
+                      top: 4,
+                      right: 4,
                       child: AnimatedScale(
                         scale: 1.0,
                         duration: Duration(milliseconds: disableAnim ? 0 : 180),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
+                            horizontal: 7,
+                            vertical: 2,
                           ),
                           decoration: BoxDecoration(
                             color: isDark ? TColors.lime : TColors.green900,
@@ -144,49 +144,49 @@ class _ProductTileState extends State<ProductTile> {
                     )
                   else if (!widget.isOutOfStock)
                     Positioned(
-                      bottom: 6,
-                      right: 6,
+                      bottom: 4,
+                      right: 4,
                       child: Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: isDark ? TColors.lime : TColors.lime,
+                        width: 24,
+                        height: 24,
+                        decoration: const BoxDecoration(
+                          color: TColors.lime,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           widget.isWeightUnit
                               ? Icons.scale_rounded
                               : Icons.add_rounded,
-                          size: 16,
+                          size: 14,
                           color: TColors.green900,
                         ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 8),
-              // Nom du produit (2 lignes max).
+              const SizedBox(height: 5),
+              // Nom du produit (2 lignes max, compact).
               Text(
                 widget.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  height: 1.25,
+                  height: 1.15,
                   color: ink,
                 ),
               ),
               const Spacer(),
-              const SizedBox(height: 6),
+              const SizedBox(height: 2),
               // Prix STRICTEMENT en ink 800 (jamais mango pur sur fond clair).
               MoneyText(
                 widget.priceMinor,
-                size: 17,
+                size: 15.5,
                 color: ink,
                 fontWeight: FontWeight.w800,
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 1),
               Text(
                 widget.isOutOfStock ? 'Épuisé' : widget.stockLabel,
                 maxLines: 1,
@@ -197,9 +197,9 @@ class _ProductTileState extends State<ProductTile> {
                       ? FontWeight.w700
                       : FontWeight.w500,
                   color: widget.isOutOfStock
-                      ? TColors.danger
+                      ? (isDark ? TColors.nightDanger : TColors.danger)
                       : widget.isLowStock
-                          ? (isDark ? const Color(0xFFFFC194) : TColors.mangoDark)
+                          ? (isDark ? TColors.nightWarn : TColors.mangoDark)
                           : inkSoft,
                 ),
               ),
@@ -252,11 +252,11 @@ class _ProductMedia extends StatelessWidget {
     final hasFile = path != null && path.isNotEmpty && File(path).existsSync();
 
     return Container(
-      height: 78,
+      height: 50,
       width: double.infinity,
       decoration: BoxDecoration(
         color: isDark ? TColors.nightSand : TColors.sand,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,
       child: hasFile
@@ -286,7 +286,7 @@ class _Monogram extends StatelessWidget {
         productMonogram(name),
         style: TextStyle(
           fontFamily: TFonts.display,
-          fontSize: 28,
+          fontSize: 22,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.5,
           color: isDark ? TColors.lime : TColors.green900,

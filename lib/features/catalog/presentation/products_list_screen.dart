@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/money.dart';
+import '../../../app/theme/tokens.dart';
+import '../../../app/widgets/tsenako_widgets.dart';
 import '../../../database/app_database.dart';
 import '../../import/presentation/import_preview_screen.dart';
 import 'barcode_scanner_screen.dart';
@@ -32,6 +33,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(productsListControllerProvider);
     final categoriesAsync = ref.watch(categoriesListControllerProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       appBar: AppBar(
@@ -54,21 +56,28 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
       floatingActionButton: FloatingActionButton(
         heroTag: 'products_list_fab',
         onPressed: () => _openForm(context),
+        backgroundColor: TColors.mango,
+        foregroundColor: Colors.white,
         tooltip: 'Ajouter un produit',
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.add_rounded),
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(
+              TSpace.screenPadding,
+              TSpace.sm,
+              TSpace.screenPadding,
+              TSpace.sm,
+            ),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Rechercher un produit',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: const Icon(Icons.clear_rounded),
                         onPressed: () {
                           _searchController.clear();
                           ref
@@ -77,7 +86,6 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                         },
                       )
                     : null,
-                border: const OutlineInputBorder(),
               ),
               onChanged: (value) => ref
                   .read(productsListControllerProvider.notifier)
@@ -85,10 +93,12 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
             ),
           ),
           SizedBox(
-            height: 48,
+            height: 46,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(
+                horizontal: TSpace.screenPadding,
+              ),
               children: [
                 FilterChip(
                   label: const Text('Toutes'),
@@ -113,8 +123,8 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
               ],
             ),
           ),
-          const Divider(height: 1),
-          Expanded(child: _buildBody(context, state)),
+          const SizedBox(height: 4),
+          Expanded(child: _buildBody(context, state, isDark)),
         ],
       ),
     );
@@ -161,7 +171,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
   }
 
   void _showProductFound(BuildContext context, Product product) {
-    final price = Money.fromMinor(product.salePriceMinor)!.format('MGA');
+    final price = formatMoneyAr(product.salePriceMinor);
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -200,69 +210,57 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Widget _buildBody(BuildContext context, ProductsListState state) {
+  Widget _buildBody(
+    BuildContext context,
+    ProductsListState state,
+    bool isDark,
+  ) {
     if (state.loading) {
       return const Center(child: CircularProgressIndicator());
     }
 
     if (state.error != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(state.error!, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            FilledButton.tonal(
-              onPressed: () =>
-                  ref.read(productsListControllerProvider.notifier).load(),
-              child: const Text('Réessayer'),
-            ),
-          ],
-        ),
+      return EmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Chargement impossible',
+        message: state.error!,
+        actionLabel: 'Réessayer',
+        onAction: () =>
+            ref.read(productsListControllerProvider.notifier).load(),
       );
     }
 
     if (state.products.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.inventory_2_outlined, size: 64),
-            const SizedBox(height: 16),
-            const Text(
-              'Aucun produit',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              state.query.isNotEmpty
-                  ? 'Aucun résultat pour "${state.query}"'
-                  : state.selectedCategoryId != null
-                  ? 'Aucun produit dans cette catégorie.'
-                  : 'Commencez par ajouter un produit.',
-              textAlign: TextAlign.center,
-            ),
-            if (state.query.isNotEmpty || state.selectedCategoryId != null) ...[
-              const SizedBox(height: 16),
-              FilledButton.tonal(
-                onPressed: () {
-                  _searchController.clear();
-                  ref
-                      .read(productsListControllerProvider.notifier)
-                      .setQuery('');
-                  ref
-                      .read(productsListControllerProvider.notifier)
-                      .setCategory(null);
-                },
-                child: const Text('Réinitialiser les filtres'),
-              ),
-            ],
-          ],
-        ),
+      final hasFilter =
+          state.query.isNotEmpty || state.selectedCategoryId != null;
+      return EmptyState(
+        icon: hasFilter ? Icons.search_off_rounded : Icons.inventory_2_rounded,
+        title: 'Aucun produit',
+        message: state.query.isNotEmpty
+            ? 'Aucun résultat pour "${state.query}"'
+            : state.selectedCategoryId != null
+            ? 'Aucun produit dans cette catégorie.'
+            : 'Commencez par ajouter un produit.',
+        actionLabel: hasFilter ? 'Réinitialiser les filtres' : null,
+        onAction: hasFilter
+            ? () {
+                _searchController.clear();
+                ref.read(productsListControllerProvider.notifier).setQuery('');
+                ref
+                    .read(productsListControllerProvider.notifier)
+                    .setCategory(null);
+              }
+            : null,
       );
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(
+        TSpace.screenPadding,
+        TSpace.sm,
+        TSpace.screenPadding,
+        96,
+      ),
       itemCount: state.products.length,
       itemBuilder: (context, index) {
         final product = state.products[index];
@@ -289,16 +287,84 @@ class ProductListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final price = Money.fromMinor(product.salePriceMinor)!.format('MGA');
-    return ListTile(
-      title: Text(product.name),
-      subtitle: Text('${product.internalCode} • ${product.unit}'),
-      trailing: Text(
-        price,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.w600),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = isDark ? TColors.nightCard : TColors.paper;
+    final line = isDark ? TColors.nightLine : TColors.line;
+    final ink = isDark ? TColors.nightInk : TColors.ink;
+    final inkSoft = isDark ? TColors.nightInkSoft : TColors.inkSoft;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: line),
+        boxShadow: isDark ? null : const [TShadow.card],
       ),
-      onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: isDark ? TColors.nightSand : TColors.sand,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Center(
+                    child: Text(
+                      productMonogram(product.name),
+                      style: TextStyle(
+                        fontFamily: TFonts.display,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? TColors.lime : TColors.green900,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        product.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${product.internalCode} • ${product.unit}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: inkSoft),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                MoneyText(
+                  product.salePriceMinor,
+                  size: 16,
+                  color: ink,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
